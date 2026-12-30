@@ -9,7 +9,7 @@ import java.net.URLEncoder
 object Feedback {
     enum class Kind { BUG, FEATURE }
 
-    /** What Openink fills in. [tablet] and [android] only go into bug reports. */
+    /** What Inkpad fills in. [tablet] and [android] only go into bug reports. */
     data class Details(val version: String, val tablet: String, val android: String, val words: String = "")
 
     private const val FORM = "https://tally.so/r/dblWNN"
@@ -30,15 +30,15 @@ object Feedback {
             )
             Kind.FEATURE -> listOf(
                 "title" to d.words.trim(),
-                "body" to "**What should Openink do?**\n\n\n**What would you use it for?**\n\n\n---\nOpenink ${d.version}",
+                "body" to "**What should Inkpad do?**\n\n\n**What would you use it for?**\n\n\n---\nInkpad ${d.version}",
             )
         },
     )
 
     /** What is filled in, for people to read before they open either one. */
     fun filledIn(kind: Kind, d: Details): String = when (kind) {
-        Kind.BUG -> "Openink ${d.version}, ${d.tablet}, Android ${d.android}"
-        Kind.FEATURE -> "Openink ${d.version}" + if (d.words.isBlank()) "" else " and your words “${d.words.trim()}”"
+        Kind.BUG -> "Inkpad ${d.version}, ${d.tablet}, Android ${d.android}"
+        Kind.FEATURE -> "Inkpad ${d.version}" + if (d.words.isBlank()) "" else " and your words “${d.words.trim()}”"
     }
 
     private fun query(values: List<Pair<String, String>>) = values.filter { it.second.isNotEmpty() }

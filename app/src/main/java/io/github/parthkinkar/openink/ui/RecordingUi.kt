@@ -74,7 +74,7 @@ import java.util.Date
 class RecordButtonUi(val live: RecordingManager.Live?, val open: Boolean, val onClick: () -> Unit)
 
 private val RecordRed = Color(0xFFE5484D)
-private val Tabular = aiText(13f, FontWeight.SemiBold).copy(fontFeatureSettings = "tnum")
+private val Tabular: androidx.compose.ui.text.TextStyle @Composable get() = aiText(13f, FontWeight.SemiBold).copy(fontFeatureSettings = "tnum")
 
 /** The time since [live] began, ticking. */
 @Composable
@@ -170,7 +170,7 @@ internal fun RecordingsCard(state: RecordingsState, notebookId: String, viewOnly
         }
         if (state.micRefused) {
             Column(Modifier.padding(horizontal = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("Openink may not use the microphone.", style = aiText(13f, FontWeight.Medium), color = c.danger)
+                Text("Inkpad may not use the microphone.", style = aiText(13f, FontWeight.Medium), color = c.danger)
                 DlgButton("Open Android's settings", {
                     context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                 }, DlgKind.Secondary, height = 38.dp, fontSize = 13f)

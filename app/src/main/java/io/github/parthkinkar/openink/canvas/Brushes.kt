@@ -156,6 +156,15 @@ object Brushes {
         widthBehavior(BrushBehavior.Source.SPEED_IN_MULTIPLES_OF_BRUSH_SIZE_PER_SECOND, 10f, 220f, 1.12f, 0.72f, EasingFunction.Predefined.EASE_OUT, 70L, penOnly = false)
     }
 
+    /** Progressive Fountain-Pen ink swell / pooling right after nib contact (0 -> 320ms). */
+    private val inkSwellBehavior by lazy {
+        widthBehavior(
+            BrushBehavior.Source.TIME_SINCE_INPUT_IN_MILLIS,
+            0f, 320f, 0.68f, 1.14f,
+            EasingFunction.Predefined.EASE_OUT, 0L, penOnly = false,
+        )
+    }
+
     private fun tip(spec: PenSpec): BrushTip {
         val pressure = pressureBehavior(spec.type, spec.pressure)
         return when (spec.type) {
@@ -165,11 +174,13 @@ object Brushes {
                 LineStyle.LONG_DASH -> patternTip(7f, 10f, 0.4f, pressure)
                 LineStyle.DOTTED -> patternTip(1f, 2.6f, 1f, pressure)
             }
-            PenType.FOUNTAIN -> BrushTip(behaviors = listOfNotNull(pressure, speedBehavior, fineEnds(0.45f, start = 1.5f, end = 1.5f)))
-            PenType.BRUSH -> BrushTip(behaviors = listOfNotNull(pressure, fineEnds(0.2f, start = 2f, end = 2.5f)))
+            PenType.FOUNTAIN -> BrushTip(behaviors = listOfNotNull(pressure, speedBehavior, inkSwellBehavior, fineEnds(0.45f, start = 1.5f, end = 1.5f)))
+            PenType.BRUSH -> BrushTip(behaviors = listOfNotNull(pressure, inkSwellBehavior, fineEnds(0.2f, start = 2f, end = 2.5f)))
             // A flat nib. Ink turns clockwise (y points down); the nib is the same after half a turn.
             PenType.CALLIGRAPHY -> BrushTip(
-                scaleX = 1f, scaleY = 0.16f, cornerRounding = 0.5f, rotationDegrees = NibAngle.normal(-spec.nibAngle).toFloat(),
+                scaleX = 1f, scaleY = 0.23f, cornerRounding = 0.5f, rotationDegrees = NibAngle.normal(-spec.nibAngle).toFloat(),
+                // Keep a continuous hairline along the nib axis. Changing its footprint
+                // as the stroke ages can pinch the joins of tightly curved letters.
                 behaviors = listOfNotNull(pressure),
             )
         }
@@ -179,7 +190,7 @@ object Brushes {
     private val families = java.util.concurrent.ConcurrentHashMap<String, BrushFamily>()
     private val specs = java.util.concurrent.ConcurrentHashMap<String, PenSpec>()
 
-    /** Ids of brush families: never rename one. The first four predate the name Openink. */
+    /** Ids of brush families: never rename one. The first four predate the name Inkpad. */
     private fun familyId(key: String) = when (key) {
         KEY_PEN -> "tabnotes:pressure-pen:v1"
         "pen-dashed", "pen-longdash", "pen-dotted" -> "tabnotes:$key:v1"

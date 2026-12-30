@@ -167,7 +167,7 @@ object HuggingFaceModels {
         c.connectTimeout = 15_000
         c.readTimeout = 30_000
         c.setRequestProperty("Accept", "application/json")
-        c.setRequestProperty("User-Agent", "Openink")
+        c.setRequestProperty("User-Agent", "Inkpad")
         try {
             if (c.responseCode !in 200..299) throw IOException("Hugging Face answered ${c.responseCode}")
             return c.inputStream.bufferedReader().use { it.readText() } to c.getHeaderField("Link")

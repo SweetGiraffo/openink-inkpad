@@ -89,7 +89,7 @@ class NotesFolderTest {
 
     private fun newFolder(name: String = "picked") = DiskTree(File(base, name).apply { mkdirs() })
     private fun state() = NotesFolderState("tree", "Notes")
-    private fun DiskTree.files() = root.walkTopDown().filter { it.isFile }.map { it.relativeTo(root).path }.toSortedSet()
+    private fun DiskTree.files() = root.walkTopDown().filter { it.isFile }.map { it.relativeTo(root).invariantSeparatorsPath }.toSortedSet()
     private val data = NotesFolderNames.DATA
     private val one = "11111111-aaaa"
     private val two = "22222222-bbbb"

@@ -7,7 +7,7 @@ import java.time.LocalTime
 import java.time.ZoneId
 
 /**
- * The to-do list. Openink's own list is always the main copy: saved on the tablet
+ * The to-do list. Inkpad's own list is always the main copy: saved on the tablet
  * (`files/tasks.json`) and synced through Google Drive like the notes.
  *
  * Every change stamps [TaskItem.updatedAt] / [TaskList.updatedAt]; when two devices changed the same

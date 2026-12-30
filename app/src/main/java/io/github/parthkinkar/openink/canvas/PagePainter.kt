@@ -185,7 +185,6 @@ object PagePainter {
                 }
                 canvas.drawPoints(points, paint)
             }
-            else -> Unit
         }
     }
 

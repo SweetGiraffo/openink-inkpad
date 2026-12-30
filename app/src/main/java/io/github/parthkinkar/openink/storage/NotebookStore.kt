@@ -377,7 +377,7 @@ object StrokeCodec {
 
     fun read(input: InputStream): List<Stroke> {
         val data = DataInputStream(if (input.markSupported()) input else input.buffered())
-        require(data.readInt() == MAGIC) { "Not a Openink page file" }
+        require(data.readInt() == MAGIC) { "Not an Inkpad page file" }
         val version = data.readInt()
         require(version <= VERSION) { "Page was saved by a newer app version ($version)" }
         val count = data.readInt()

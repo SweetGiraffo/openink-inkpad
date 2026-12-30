@@ -148,12 +148,12 @@ object LlmRunner {
     fun check(file: File): String? = try {
         ModelInfo.from(file.path).use { info ->
             val needs = runCatching { info.minRuntimeVersion() }.getOrNull().orEmpty()
-            if (needs.isNotBlank() && newer(needs, RUNTIME_VERSION)) "This model needs a newer version of Openink (LiteRT-LM $needs)" else null
+            if (needs.isNotBlank() && newer(needs, RUNTIME_VERSION)) "This model needs a newer version of Inkpad (LiteRT-LM $needs)" else null
         }
     } catch (e: Throwable) {
         if (e is VirtualMachineError && e !is OutOfMemoryError) throw e
         Log.w(TAG, "Not a usable model", e)
-        "Openink can't read this model file (${e.message ?: e.javaClass.simpleName})"
+        "Inkpad can't read this model file (${e.message ?: e.javaClass.simpleName})"
     }
 
     private fun newer(a: String, b: String): Boolean {

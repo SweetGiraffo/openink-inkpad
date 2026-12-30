@@ -18,7 +18,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 
 /** Size of every toolbar button. Material's IconButton is 48 dp; ours is smaller to save space. */
-val BarButtonSize = 40.dp
+internal val LocalBarButtonSize = androidx.compose.runtime.compositionLocalOf { 40.dp }
+val BarButtonSize: androidx.compose.ui.unit.Dp @Composable get() = LocalBarButtonSize.current
 
 /**
  * Compact round icon button for the floating bars. Same parameters as Material's IconButton,
@@ -39,7 +40,7 @@ fun BarButton(
         modifier
             .hoverName(name)
             .size(BarButtonSize)
-            .clip(CircleShape)
+            .clip(LocalNoteDesign.current.keyShape)
             .clickable(
                 enabled = enabled,
                 role = Role.Button,

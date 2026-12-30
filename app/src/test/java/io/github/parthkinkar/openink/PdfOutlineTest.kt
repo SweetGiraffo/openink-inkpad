@@ -122,8 +122,10 @@ class PdfOutlineTest {
         val out = File.createTempFile("joined", ".pdf").apply { deleteOnExit() }
         out.outputStream().use { PdfJoiner.join(listOf(part, part), it, outline) }
         PdfLinkFile(out).use { assertEquals(6, it.pageCount); assertEquals(outline, it.outline()) }
-        out.outputStream().use { PdfJoiner.join(listOf(part, part), it) }
-        PdfLinkFile(out).use { assertTrue(it.outline().isEmpty()) }
+        // Windows keeps the first PDF mapped after its channel closes.
+        val plain = File.createTempFile("joined-plain", ".pdf").apply { deleteOnExit() }
+        plain.outputStream().use { PdfJoiner.join(listOf(part, part), it) }
+        PdfLinkFile(plain).use { assertTrue(it.outline().isEmpty()) }
     }
 
     /** Set OPENINK_PDFS to a folder to list what is found in real files. */

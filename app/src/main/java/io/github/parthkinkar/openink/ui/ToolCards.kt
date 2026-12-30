@@ -79,11 +79,11 @@ import kotlin.math.sqrt
 
 // ---- Shared pieces ------------------------------------------------------------------------------
 
-internal val CardLabelStyle = TextStyle(fontFamily = InterFamily, fontWeight = FontWeight.SemiBold, fontSize = 13.5.sp)
-private val CardRowStyle = TextStyle(fontFamily = InterFamily, fontWeight = FontWeight.Medium, fontSize = 13.5.sp)
-private val CardHintStyle = TextStyle(fontFamily = InterFamily, fontWeight = FontWeight.Normal, fontSize = 11.5.sp)
-private val SmallStyle = TextStyle(fontFamily = InterFamily, fontWeight = FontWeight.Medium, fontSize = 12.sp)
-private val SmallStrong = TextStyle(fontFamily = InterFamily, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+internal val CardLabelStyle: TextStyle @Composable get() = aiText(13.5f, FontWeight.SemiBold)
+private val CardRowStyle: TextStyle @Composable get() = aiText(13.5f, FontWeight.Medium)
+private val CardHintStyle: TextStyle @Composable get() = aiText(11.5f, FontWeight.Normal)
+private val SmallStyle: TextStyle @Composable get() = aiText(12f, FontWeight.Medium)
+private val SmallStrong: TextStyle @Composable get() = aiText(12f, FontWeight.SemiBold)
 
 @Composable
 internal fun CardLabel(text: String, modifier: Modifier = Modifier) {
@@ -141,6 +141,8 @@ internal fun OiSlider(
     activeColor: Color = Oi.colors.primary,
 ) {
     val c = Oi.colors
+    val wideTrack = oneUi9
+    val precision = zui
     val change by rememberUpdatedState(onChange)
     val done by rememberUpdatedState(onDone)
     fun snap(f: Float): Float {
@@ -149,7 +151,7 @@ internal fun OiSlider(
     }
     Canvas(
         modifier
-            .height(28.dp)
+            .height(if (precision) 48.dp else 28.dp)
             .pointerInput(steps) {
                 detectTapGestures { change(snap((it.x - 8.dp.toPx()) / (size.width - 16.dp.toPx()))); done() }
             }
@@ -163,10 +165,18 @@ internal fun OiSlider(
         val y = size.height / 2
         val w = size.width - 2 * r
         val x = r + w * fraction.coerceIn(0f, 1f)
-        val h = 4.dp.toPx()
-        drawRoundRect(c.field, Offset(0f, y - h / 2), Size(size.width, h), CornerRadius(h / 2))
+        if (wideTrack) {
+            val height = 16.dp.toPx()
+            val start = Offset(0f, y - r)
+            drawRoundRect(c.field, start, Size(size.width, height), CornerRadius(r))
+            drawRoundRect(activeColor, start, Size(x + r, height), CornerRadius(r))
+            drawCircle(c.card, 4.dp.toPx(), Offset(x, y))
+            return@Canvas
+        }
+        val h = if (precision) 2.dp.toPx() else 4.dp.toPx()
+        drawRoundRect(if (precision && c.bg == Color.Black) Zui.pressed else c.field, Offset(0f, y - h / 2), Size(size.width, h), CornerRadius(h / 2))
         drawRoundRect(activeColor, Offset(0f, y - h / 2), Size(x, h), CornerRadius(h / 2))
-        drawCircle(c.card, r + 2.dp.toPx(), Offset(x, y))
+        if (!precision) drawCircle(c.card, r + 2.dp.toPx(), Offset(x, y))
         drawCircle(activeColor, r, Offset(x, y))
     }
 }
@@ -262,11 +272,11 @@ internal fun PresetRow(labels: List<String>, selected: Int, onPick: (Int) -> Uni
 internal fun OiSwitch(on: Boolean, onChange: (Boolean) -> Unit) {
     val c = Oi.colors
     Box(
-        Modifier.size(44.dp, 26.dp).clip(RoundedCornerShape(13.dp)).background(if (on) c.primary else c.card)
+        Modifier.size(44.dp, 26.dp).clip(RoundedCornerShape(13.dp)).background(if (on) c.button else c.card)
             .then(if (on) Modifier else Modifier.border(1.dp, c.outline, RoundedCornerShape(13.dp)))
             .clickable { onChange(!on) }.padding(3.dp),
         contentAlignment = if (on) Alignment.CenterEnd else Alignment.CenterStart,
-    ) { Box(Modifier.size(20.dp).background(if (on) c.onPrimary else c.textMuted, CircleShape)) }
+    ) { Box(Modifier.size(20.dp).background(if (on) c.onButton else c.textMuted, CircleShape)) }
 }
 
 /** A switch with a title and an optional line of explanation. */
@@ -365,7 +375,7 @@ enum class CardButtonKind { Primary, Secondary, Danger, Link }
 internal fun CardButton(label: String, sym: String?, kind: CardButtonKind, enabled: Boolean = true, onClick: () -> Unit) {
     val c = Oi.colors
     val (bg, fg) = when (kind) {
-        CardButtonKind.Primary -> c.primary to c.onPrimary
+        CardButtonKind.Primary -> c.button to c.onButton
         CardButtonKind.Secondary -> c.field to c.text
         CardButtonKind.Danger -> c.field to c.danger
         CardButtonKind.Link -> Color.Transparent to c.primary

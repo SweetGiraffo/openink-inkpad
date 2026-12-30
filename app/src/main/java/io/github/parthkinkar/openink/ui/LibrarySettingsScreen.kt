@@ -62,6 +62,7 @@ import io.github.parthkinkar.openink.ai.models.ModelTask
 import io.github.parthkinkar.openink.focus.FocusManager
 import io.github.parthkinkar.openink.settings.AppSettings
 import io.github.parthkinkar.openink.settings.SettingsRepository
+import io.github.parthkinkar.openink.settings.HomeLayout
 import io.github.parthkinkar.openink.settings.ThemeMode
 import io.github.parthkinkar.openink.settings.ToolId
 import io.github.parthkinkar.openink.settings.ToolbarPosition
@@ -170,7 +171,7 @@ fun LibrarySettingsScreen(
     val openPolicy = onOpenPrivacyPolicy ?: { openPrivacyPolicy(context) }
     val resolvedPrivacy = privacyServices ?: rememberPrivacyServices(settings, app)
 
-    BoxWithConstraints(Modifier.fillMaxSize().background(Oi.colors.bg)) {
+    BoxWithConstraints(Modifier.fillMaxSize().screenBackground()) {
         val wide = maxWidth >= 900.dp
 
         BackHandler {
@@ -200,7 +201,7 @@ fun LibrarySettingsScreen(
                     },
                     onBack = onClose,
                 )
-                Box(Modifier.width(1.dp).fillMaxHeight().background(Oi.colors.outline))
+                if (!edgeTheme) Box(Modifier.width(1.dp).fillMaxHeight().background(Oi.colors.outline))
                 SettingsDetailPane(
                     category = selectedCategory,
                     settings = settings,
@@ -280,7 +281,7 @@ private fun SettingsSidebar(
         Modifier
             .width(264.dp)
             .fillMaxHeight()
-            .background(c.sidebar)
+            .then(if (edgeTheme) Modifier.padding(bottom = 26.dp).frameSurface(FrameEdge.TopLeft) else Modifier.background(panelFill).lightWash(panelFill.alpha))
             .padding(top = 20.dp, bottom = 16.dp, start = 12.dp, end = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -383,10 +384,11 @@ private fun SettingsPortraitListPage(
         Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 28.dp, vertical = 32.dp),
+            .padding(start = 28.dp, end = 28.dp, top = if (edgeTheme) 0.dp else 32.dp, bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        Row(if (edgeTheme) Modifier.frameSurface(FrameEdge.Top).padding(18.dp) else Modifier,
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             Box(
                 Modifier
                     .size(44.dp)
@@ -472,14 +474,16 @@ private fun SettingsDetailPane(
     Box(
         modifier
             .verticalScroll(scroll)
-            .padding(horizontal = 40.dp, vertical = 32.dp),
+            .padding(start = 40.dp, end = 40.dp, top = if (edgeTheme) 0.dp else 32.dp, bottom = 32.dp),
         contentAlignment = Alignment.TopCenter,
     ) {
         Column(
             Modifier.widthIn(max = 760.dp).fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
-            DetailHeader(category = category, showBack = false, onBack = {})
+            Box(if (edgeTheme) Modifier.frameSurface(FrameEdge.Top).padding(horizontal = 24.dp, vertical = 18.dp) else Modifier) {
+                DetailHeader(category = category, showBack = false, onBack = {})
+            }
             CategoryBody(
                 category = category,
                 settings = settings,
@@ -525,10 +529,12 @@ private fun SettingsPortraitDetailPage(
         Modifier
             .fillMaxSize()
             .verticalScroll(scroll)
-            .padding(horizontal = 28.dp, vertical = 32.dp),
+            .padding(start = 28.dp, end = 28.dp, top = if (edgeTheme) 0.dp else 32.dp, bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
-        DetailHeader(category = category, showBack = true, onBack = onBack)
+        Box(if (edgeTheme) Modifier.frameSurface(FrameEdge.Top).padding(18.dp) else Modifier) {
+            DetailHeader(category = category, showBack = true, onBack = onBack)
+        }
         CategoryBody(
             category = category,
             settings = settings,
@@ -615,7 +621,27 @@ private fun CategoryBody(
     when (category) {
         SettingsCategory.APPEARANCE -> {
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                SettingsSectionLabel("Appearance & screen")
+                SettingsSectionLabel("Appearance")
+                SettingsGroup {
+                    Box(Modifier.flashScrollTarget(highlightedId == "appearance_layout")) {
+                        LibraryLayoutPicker(settings.libraryLayout, repo::setLibraryLayout)
+                    }
+                    SettingsInsetRule()
+                    Box(Modifier.flashScrollTarget(highlightedId == "appearance_home")) {
+                        SettingsSegmentedRow(
+                            title = "Home content",
+                            options = HomeLayout.entries.map { it.label },
+                            selected = settings.homeLayout.ordinal,
+                            hint = when (settings.homeLayout) {
+                                HomeLayout.CLASSIC -> "Default · Recent notebooks, tasks, folders and notebook previews."
+                                HomeLayout.BOOKSHELF -> "All notebook covers in a grid, followed by folders."
+                                HomeLayout.LIST -> "Folders and notebooks in rows with dates and locations."
+                            },
+                            highlighted = highlightedId == "appearance_home",
+                            onSelect = { repo.setHomeLayout(HomeLayout.entries[it]) },
+                        )
+                    }
+                }
                 SettingsGroup {
                     Box(Modifier.flashScrollTarget(highlightedId == "appearance_theme")) {
                         SettingsSegmentedRow(
@@ -623,19 +649,58 @@ private fun CategoryBody(
                             options = ThemeMode.entries.map { it.label },
                             selected = ThemeMode.entries.indexOf(settings.theme),
                             fontSize = 13.5f,
-                            hint = "Paper keeps its colour; toggle dark paper with the moon button inside a notebook.",
+                            hint = if (settings.theme == ThemeMode.ZUI) "Black canvas, translucent toolbars and red selection dots. Tap the ringed plus to create a note."
+                                else if (settings.theme == ThemeMode.EDGE) "Edge keeps controls attached to the screen border. Drag a bar to change sides."
+                                else if (settings.theme == ThemeMode.IPADOS) "Translucent capsules and a slow ocean gradient. Choose Still below to pause it."
+                                else if (settings.theme == ThemeMode.MACOS) "A graphite sidebar, compact grid and violet selections."
+                                else if (settings.theme == ThemeMode.ONE_UI_9) "Rounded panels, wider sliders and soft blue light. Choose Still below to stop the motion."
+                                else if (settings.theme == ThemeMode.NOTHING) "Dot-matrix titles, charcoal panels and red accents. Your paper and ink stay the same."
+                                else "Paper keeps its colour. Toggle dark paper with the moon button inside a notebook.",
                             highlighted = highlightedId == "appearance_theme",
                             onSelect = { repo.setTheme(ThemeMode.entries[it]) },
                         )
                     }
                     SettingsInsetRule()
+                    ThemeControls(settings) { repo.setStyle(settings.theme, it) }
+                }
+                Box(Modifier.flashScrollTarget(highlightedId == "appearance_transparency")) {
+                    TransparencyControls(settings) { repo.setStyle(settings.theme, it) }
+                }
+                SettingsSectionLabel("General")
+                SettingsGroup {
                     Box(Modifier.flashScrollTarget(highlightedId == "appearance_pure_black")) {
                         SettingsSwitchRow(
                             title = "Pure black",
-                            hint = "The dark theme on true black instead of dark grey. Saves power on OLED screens.",
+                            hint = "Use black instead of gradients in dark themes, except Edge.",
                             checked = settings.pureBlack,
                             onChange = repo::setPureBlack,
                             highlighted = highlightedId == "appearance_pure_black",
+                        )
+                    }
+                    SettingsInsetRule()
+                    SettingsSwitchRow(
+                        title = "Writing sounds",
+                        hint = "Subtle paper-friction sound only while the pen moves across the page.",
+                        checked = settings.writingSoundsOn,
+                        onChange = repo::setWritingSoundsOn,
+                    )
+                    if (settings.writingSoundsOn) {
+                        SettingsInsetRule()
+                        SettingsSegmentedRow(
+                            title = "Sound volume",
+                            options = listOf("Low", "Med", "Loud", "Max"),
+                            selected = when {
+                                settings.writingSoundVolume < 80 -> 0
+                                settings.writingSoundVolume < 160 -> 1
+                                settings.writingSoundVolume < 240 -> 2
+                                else -> 3
+                            },
+                            fontSize = 13f,
+                            hint = "Current boost: ${settings.writingSoundVolume}%",
+                            onSelect = {
+                                val pct = listOf(50, 120, 200, 300)[it]
+                                repo.setWritingSoundVolume(pct)
+                            },
                         )
                     }
                     SettingsInsetRule()
@@ -886,6 +951,26 @@ private fun NotebooksCategoryContent(
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             SettingsSectionLabel("Toolbar")
             SettingsGroup {
+                Box(Modifier.flashScrollTarget(highlightedId == "notebooks_layout")) {
+                    Column { NoteStyleControls(settings.noteDesign, repo::setNoteDesign) }
+                }
+                if (settings.showPenBattery) PenBatteryControls(settings, repo)
+                SettingsInsetRule()
+                Box(Modifier.flashScrollTarget(highlightedId == "notebooks_focmin")) {
+                    SettingsSwitchRow("FocMin", FocMinHint, settings.focMin, repo::setFocMin,
+                        highlighted = highlightedId == "notebooks_focmin")
+                }
+                SettingsInsetRule()
+                Box(Modifier.flashScrollTarget(highlightedId == "notebooks_pen_battery")) {
+                    SettingsSwitchRow("Pen battery", PenBatteryHint, settings.showPenBattery, repo::setShowPenBattery,
+                        highlighted = highlightedId == "notebooks_pen_battery")
+                }
+                SettingsInsetRule()
+                Box(Modifier.flashScrollTarget(highlightedId == "notebooks_pin")) {
+                    SettingsSwitchRow("Pin floating bars", PinBarsHint, settings.barsPinned, repo::setBarsPinned,
+                        highlighted = highlightedId == "notebooks_pin")
+                }
+                SettingsInsetRule()
                 Box(Modifier.flashScrollTarget(highlightedId == "notebooks_position")) {
                     Row(
                         Modifier
@@ -917,7 +1002,7 @@ private fun NotebooksCategoryContent(
                             }
                             OiMenu(expanded = posOpen, onDismiss = { posOpen = false }) {
                                 OiMenuLabel("Toolbar position")
-                                ToolbarPosition.entries.forEach { p ->
+                                settings.noteDesign.layout.positions.forEach { p ->
                                     val sym = when (p) {
                                         ToolbarPosition.TOP -> Sym.ArrowUpward
                                         ToolbarPosition.BOTTOM -> Sym.ArrowDownward
@@ -1354,7 +1439,10 @@ private fun rememberPrivacyServices(settings: AppSettings, app: OpeninkApp): Lis
 internal fun hoverDelayLabel(ms: Int) = "%.1f s".format(java.util.Locale.ROOT, ms / 1000f)
 
 internal fun settingsSearchIndex(): List<SettingsSearchEntry> = listOf(
-    SettingsSearchEntry("appearance_theme", "Theme", "Appearance", SettingsCategory.APPEARANCE, "system light dark mode colour"),
+    SettingsSearchEntry("appearance_transparency", "Transparency", "Appearance", SettingsCategory.APPEARANCE, "opacity transparent glass pen toolbar tabs sidebar cards controls"),
+    SettingsSearchEntry("appearance_layout", "Library layout", "Appearance", SettingsCategory.APPEARANCE, "home layout sidebar navigation top tabs bottom dock classic rail"),
+    SettingsSearchEntry("appearance_home", "Home content", "Appearance", SettingsCategory.APPEARANCE, "classic default bookshelf list grid library home screen"),
+    SettingsSearchEntry("appearance_theme", "Theme", "Appearance", SettingsCategory.APPEARANCE, "system light dark mode colour custom accent color button buttons colours gradient start end linen slate gradient background motion animation effects rain bubbles triangles shapes diamonds drift tide orbit speed everywhere corners compact amoled edge mono nothing ui dots matrix samsung galaxy one ui 9 apple ipad ipados mac macos desktop"),
     SettingsSearchEntry("appearance_pure_black", "Pure black", "Appearance", SettingsCategory.APPEARANCE, "amoled oled theme dark true black"),
     SettingsSearchEntry("appearance_awake", "Keep the screen awake", "Appearance", SettingsCategory.APPEARANCE, "dim lock battery"),
     SettingsSearchEntry("appearance_hover_dot", "Dot under the pen", "Appearance › Hovering pen", SettingsCategory.APPEARANCE, "hover stylus s pen cursor pointer ink colour width eraser size"),
@@ -1366,6 +1454,10 @@ internal fun settingsSearchIndex(): List<SettingsSearchEntry> = listOf(
     SettingsSearchEntry("appearance_night_black", "Black background in night mode", "Appearance", SettingsCategory.APPEARANCE, "dark paper amoled oled pure"),
     SettingsSearchEntry("notebooks_tabs", "Notebook tabs", "Notebooks › Tabs", SettingsCategory.NOTEBOOKS, "tab strip open switch several multiple"),
     SettingsSearchEntry("notebooks_fast_scroll", "Fast-scroll handle", "Notebooks › Scrolling", SettingsCategory.NOTEBOOKS, "scrollbar scroll bar thumb long pdf left right side"),
+    SettingsSearchEntry("notebooks_layout", "Notes layout", "Notebooks › Toolbar", SettingsCategory.NOTEBOOKS, "editor toolbar icons buttons shape studio size folio tray rail split inline vector nib style size spacing"),
+    SettingsSearchEntry("notebooks_focmin", "FocMin", "Notebooks › Toolbar", SettingsCategory.NOTEBOOKS, "focus minimal writing mode hide tabs"),
+    SettingsSearchEntry("notebooks_pen_battery", "Pen battery", "Notebooks › Toolbar", SettingsCategory.NOTEBOOKS, "stylus lenovo moto pen pro charge level percentage gauge position top bottom alignment"),
+    SettingsSearchEntry("notebooks_pin", "Pin floating bars", "Notebooks › Toolbar", SettingsCategory.NOTEBOOKS, "lock freeze hide drag handles icon pen tabs toolbar"),
     SettingsSearchEntry("notebooks_position", "Toolbar position", "Notebooks › Toolbar", SettingsCategory.NOTEBOOKS, "top bottom left right"),
     SettingsSearchEntry("notebooks_tools", "Tools order and visibility", "Notebooks › Toolbar", SettingsCategory.NOTEBOOKS, "pen highlighter eraser lasso shapes reset"),
     SettingsSearchEntry("notebooks_pressure", "Pressure", "Notebooks › Pen and eraser", SettingsCategory.NOTEBOOKS, "pen width thickness sensitivity force"),
@@ -1396,7 +1488,7 @@ internal fun settingsSearchIndex(): List<SettingsSearchEntry> = listOf(
     SettingsSearchEntry("about_news_features", "Find a feature", "About › What's new & feedback", SettingsCategory.ABOUT, "help how to guide manual tutorial list where"),
     SettingsSearchEntry("about_news_feedback", "Report a bug", "About › What's new & feedback", SettingsCategory.ABOUT, "feedback problem issue github contact"),
     SettingsSearchEntry("about_news_suggest", "Suggest a feature", "About › What's new & feedback", SettingsCategory.ABOUT, "feedback request idea wish github contact"),
-    SettingsSearchEntry("about_support", "Support Openink on Ko-fi", "About › Support", SettingsCategory.ABOUT, "donate donation coffee tip kofi money"),
+    SettingsSearchEntry("about_support", "Support the original project on Ko-fi", "About › Support", SettingsCategory.ABOUT, "donate donation coffee tip kofi money"),
     SettingsSearchEntry("about_credits", "Credits", "About › Credits & licences", SettingsCategory.ABOUT, "freesound cc0 open source"),
 )
 
@@ -1413,7 +1505,7 @@ internal fun SettingsPageFrame(
     trailing: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.(wide: Boolean) -> Unit,
 ) {
-    BoxWithConstraints(Modifier.fillMaxSize().background(Oi.colors.bg)) {
+    BoxWithConstraints(Modifier.fillMaxSize().screenBackground()) {
         val wide = maxWidth >= 1000.dp
         Column(
             Modifier
@@ -1451,16 +1543,47 @@ internal fun SettingsBlock(title: String, hint: String? = null, content: @Compos
  */
 @Composable
 internal fun SettingsSegmented(options: List<String>, selected: Int, fontSize: Float, enabled: Boolean = true, onSelect: (Int) -> Unit) {
+    if (options.size < 6) {
+        SettingsTrack(options, selected, fontSize, enabled, onSelect)
+        return
+    }
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val capacity = when {
+            options.size == 6 && maxWidth >= 440.dp -> 6
+            options.size == 6 -> 3
+            maxWidth >= 460.dp -> 5
+            maxWidth >= 285.dp -> 3
+            else -> 2
+        }
+        // Spread labels evenly so a narrow pane never leaves one theme on its own.
+        val rows = (options.size + capacity - 1) / capacity
+        val perRow = options.size / rows
+        val extra = options.size % rows
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            repeat(rows) { row ->
+                val offset = row * perRow + minOf(row, extra)
+                val length = perRow + if (row < extra) 1 else 0
+                SettingsTrack(options.subList(offset, offset + length), selected - offset, fontSize, enabled) {
+                    onSelect(offset + it)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SettingsTrack(options: List<String>, selected: Int, fontSize: Float, enabled: Boolean, onSelect: (Int) -> Unit) {
     val c = Oi.colors
     Row(
-        Modifier.fillMaxWidth().height(42.dp).clip(RoundedCornerShape(21.dp)).background(c.field).padding(4.dp),
+        Modifier.fillMaxWidth().height(if (zui) 56.dp else 42.dp).clip(CircleShape).background(c.field).padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         options.forEachIndexed { i, label ->
             val on = i == selected
             Box(
-                Modifier.weight(1f).height(34.dp).clip(RoundedCornerShape(17.dp))
+                Modifier.weight(1f).height(if (zui) 48.dp else 34.dp).clip(CircleShape)
+                    .then(if (zui && on) Modifier.zuiMark() else Modifier)
                     .background(if (on) c.primarySoft else Color.Transparent)
                     .clickable(enabled = enabled, role = Role.RadioButton) { onSelect(i) },
                 contentAlignment = Alignment.Center,

@@ -11,7 +11,7 @@ import java.util.concurrent.ConcurrentHashMap
 class SyncState(
     /** Google account the notes go to. */
     var account: String,
-    /** Drive folders: "Openink", its hidden-ish data folder, and the assets folder inside that. */
+    /** Drive folders: "Inkpad", its hidden-ish data folder, and the assets folder inside that. */
     var rootId: String? = null,
     var dataId: String? = null,
     var assetsId: String? = null,

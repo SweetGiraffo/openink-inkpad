@@ -236,7 +236,10 @@ class DriveApi(private val token: () -> String) {
         }
         check(c)
         val text = c.inputStream.use { it.readBytes().decodeToString() }
-        return Response(c.responseCode, text, c.headerFields.filterKeys { it != null }).also { c.disconnect() }
+        // The HTTP status line may have a null key on Android.
+        val headersByName: Map<String?, List<String>> = c.headerFields
+        val named = buildMap { headersByName.forEach { (name, values) -> if (name != null) put(name, values) } }
+        return Response(c.responseCode, text, named).also { c.disconnect() }
     }
 
     private fun check(c: HttpURLConnection) {

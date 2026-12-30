@@ -32,6 +32,7 @@ import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -50,7 +51,6 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -73,6 +73,8 @@ import io.github.parthkinkar.openink.model.Folder
 import io.github.parthkinkar.openink.model.NotebookKind
 import io.github.parthkinkar.openink.model.NotebookMeta
 import io.github.parthkinkar.openink.settings.LibrarySort
+import io.github.parthkinkar.openink.settings.LibraryLayout
+import io.github.parthkinkar.openink.settings.HomeLayout
 import io.github.parthkinkar.openink.settings.LibraryView
 import io.github.parthkinkar.openink.storage.LibraryRepository
 import io.github.parthkinkar.openink.storage.NaturalOrder
@@ -160,6 +162,11 @@ private val ScrollSpotsSaver = Saver<MutableMap<String, IntArray>, String>(
 private object LastSearch {
     var query = ""
     var hits: Map<String, List<SearchHit>> = emptyMap()
+}
+
+@Composable
+private fun Modifier.newButtonSurface(): Modifier {
+    return clip(RoundedCornerShape(cardRadius())).background(Oi.colors.button)
 }
 
 @Composable
@@ -313,10 +320,16 @@ fun LibraryScreen(
     val onAction: (DialogState) -> Unit = { dialog = it }
 
     // ---- New menu -----------------------------------------------------------------------
+    var markdown by rememberSaveable { mutableStateOf(false) }
+    if (markdown) {
+        MarkdownScreen { markdown = false }
+        return
+    }
     var newMenu by remember { mutableStateOf(false) }
     var focusCard by remember { mutableStateOf(false) }
     val newMenuContent: @Composable () -> Unit = {
         NewMenuItems(
+            onMarkdown = { newMenu = false; markdown = true },
             onNotebook = { newMenu = false; dialog = DialogState.NewNotebook(currentId, NotebookKind.PAGES) },
             onCanvas = { newMenu = false; dialog = DialogState.NewNotebook(currentId, NotebookKind.CANVAS) },
             onPdf = { newMenu = false; pickPdfs.launch(arrayOf("application/pdf")) },
@@ -325,13 +338,43 @@ fun LibraryScreen(
         )
     }
 
-    StylusPreviewHost(Modifier.background(c.bg)) {
+    StylusPreviewHost(Modifier.screenBackground()) {
         val wide = maxWidth >= 1000.dp
+        val layout = settings.libraryLayout
+        val classic = layout == LibraryLayout.CLASSIC
         val sidebar = wide && !settings.sidebarCollapsed
+        val framed = edgeTheme && classic
         val navPage = if (folder != null) LibraryPage.FOLDERS else page
         val topFolderCount = state.folders.count { it.parentId == null }
-        Row(Modifier.fillMaxSize()) {
-            if (sidebar) {
+        val searchFocus = remember { FocusRequester() }
+        val dedicatedPage = folder == null && !tagged && (page == LibraryPage.TASKS || page == LibraryPage.GRAPH)
+        val navSearch = !classic && wide && !dedicatedPage
+        val placeholder = when {
+            folder != null -> "Search in ${folder.name}"
+            tagged -> "Filter tagged"
+            page == LibraryPage.HOME -> "Search titles, handwriting, PDFs"
+            page == LibraryPage.FOLDERS -> "Filter folders"
+            page == LibraryPage.RECENT -> "Filter recent"
+            else -> "Filter notebooks"
+        }
+        LibraryFrame(layout, navigation = {
+            LibraryNavigation(
+                layout, if (tagged) null else navPage, ::goPage,
+                onTags = { dialog = DialogState.ManageTags },
+                onSettings = onOpenSettings, onDrive = { onOpenSettingsAt(SettingsCategory.DRIVE) },
+                search = if (!navSearch) null else { modifier ->
+                    OiSearchField(query, { query = it }, placeholder, modifier, height = 44.dp, focusRequester = searchFocus)
+                },
+                newButton = {
+                    Box {
+                        OiIconButton(Sym.Add, "New", { newMenu = true }, size = 44.dp,
+                            iconSize = 25.dp, background = c.button, tint = c.onButton)
+                        OiMenu(newMenu, { newMenu = false }, width = 300.dp) { newMenuContent() }
+                    }
+                },
+            )
+        }) {
+            if (classic && sidebar) {
               FocusScope { focus -> Box {
                 LibrarySidebar(
                     page = if (tagged) null else navPage,
@@ -355,13 +398,12 @@ fun LibraryScreen(
                     newButton = {
                         Box {
                             Row(
-                                Modifier.fillMaxWidth().height(48.dp).shadow(10.dp, RoundedCornerShape(14.dp), ambientColor = c.primary, spotColor = c.primary)
-                                    .clip(RoundedCornerShape(14.dp)).background(c.primary).clickable { newMenu = true }.padding(start = 16.dp, end = 14.dp),
+                                Modifier.fillMaxWidth().height(48.dp).newButtonSurface().clickable { newMenu = true }.padding(start = 16.dp, end = 14.dp),
                                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
                             ) {
-                                SymIcon(Sym.Add, size = 24.dp, tint = c.onPrimary)
-                                Text("New", style = OiType.LabelStrong, color = c.onPrimary, modifier = Modifier.weight(1f))
-                                SymIcon(Sym.ExpandMore, size = 20.dp, tint = c.onPrimary)
+                                SymIcon(Sym.Add, size = 24.dp, tint = c.onButton)
+                                Text("New", style = OiType.LabelStrong, color = c.onButton, modifier = Modifier.weight(1f))
+                                SymIcon(Sym.ExpandMore, size = 20.dp, tint = c.onButton)
                             }
                             OiMenu(newMenu, { newMenu = false }, width = 300.dp) { newMenuContent() }
                         }
@@ -379,7 +421,7 @@ fun LibraryScreen(
                 )
                 FocusSideCardPopup(focusCard, { focusCard = false }, focus, 264.dp)
               } }
-            } else {
+            } else if (classic) {
               FocusScope { focus -> Box {
                 LibraryRail(
                     page = if (tagged) null else navPage,
@@ -393,10 +435,9 @@ fun LibraryScreen(
                     newButton = {
                         Box {
                             Box(
-                                Modifier.size(56.dp).shadow(10.dp, RoundedCornerShape(18.dp), ambientColor = c.primary, spotColor = c.primary)
-                                    .clip(RoundedCornerShape(18.dp)).background(c.primary).clickable { newMenu = true },
+                                Modifier.size(56.dp).newButtonSurface().clickable { newMenu = true },
                                 contentAlignment = Alignment.Center,
-                            ) { SymIcon(Sym.Add, size = 28.dp, tint = c.onPrimary, contentDescription = "New") }
+                            ) { SymIcon(Sym.Add, size = 28.dp, tint = c.onButton, contentDescription = "New") }
                             OiMenu(newMenu, { newMenu = false }, offset = DpOffset(66.dp, (-56).dp), width = 300.dp) { newMenuContent() }
                         }
                     },
@@ -410,12 +451,12 @@ fun LibraryScreen(
             // ---- Main area ---------------------------------------------------------------
             BoxWithConstraints(Modifier.weight(1f).fillMaxSize()) {
                 val pad = if (wide) 32.dp else 24.dp
-                val gap = if (wide) 17.dp else 16.dp
+                val compactGrid = LocalStyle.current.compact
+                val gap = if (compactGrid) 12.dp else if (wide) 20.dp else 16.dp
                 val contentW = maxWidth - pad * 2
-                val cols = ((contentW + gap) / (190.dp + gap)).toInt().coerceAtLeast(2)
+                val cols = ((contentW + gap) / ((if (compactGrid) 152.dp else 190.dp) + gap)).toInt().coerceAtLeast(2)
                 // Home previews fill whole rows: one row of cards on wide screens, two on narrow ones.
                 val preview = if (cols >= 5) cols - 1 else cols * 2 - 1
-                val searchFocus = remember { FocusRequester() }
 
                 // Entries in the order shown, for select all and drag.
                 val entries: List<Entry> = remember(state, currentId, page, q, contentHits, selectedTags, sort, searching, tagged, settings.notebooksByFolder) {
@@ -449,7 +490,8 @@ fun LibraryScreen(
                 // ---- Dragging (folder pages): reorder, or drop onto a folder to move into it ----
                 // Each view (folder, page, grid or list, search, tags) keeps its own scroll spot, so
                 // going back to it (closing a notebook, leaving a subfolder) lands where the user was.
-                val spotKey = "$currentId|$page|$list|$tagged|$searching"
+                val spotKey = "$currentId|$page|$list|$tagged|$searching" +
+                    if (folder == null && page == LibraryPage.HOME && !searching && !tagged) settings.homeLayout.name else ""
                 val gridState = remember(spotKey) { scrollSpots[spotKey]?.let { LazyGridState(it[0], it[1]) } ?: LazyGridState() }
                 LaunchedEffect(gridState) {
                     snapshotFlow { gridState.firstVisibleItemIndex to gridState.firstVisibleItemScrollOffset }
@@ -611,12 +653,12 @@ fun LibraryScreen(
                             state.folderColor(e.folder), e.folder.name,
                             meta ?: itemsLabel(state.itemCount(e.folder.id)),
                             hasItems = state.itemCount(e.folder.id) > 0, selection = selection,
-                            modifier = Modifier.entryGestures(e, RoundedCornerShape(18.dp)),
+                            modifier = Modifier.entryGestures(e, RoundedCornerShape(cardRadius())),
                         ) { ItemMenuButton(state, library, Target.FolderItem(e.folder), onAction) }
                         is Entry.NotebookEntry -> NotebookCard(
                             e.notebook, meta ?: notebookMetaLabel(e.notebook),
                             state.notebookColorArgb(e.notebook)?.let { Color(it) }, selection,
-                            modifier = Modifier.entryGestures(e, RoundedCornerShape(16.dp)),
+                            modifier = Modifier.entryGestures(e, RoundedCornerShape(cardRadius())),
                         ) { ItemMenuButton(state, library, Target.NotebookItem(e.notebook), onAction) }
                     }
                 }
@@ -625,10 +667,10 @@ fun LibraryScreen(
                 fun ListItem(e: Entry, first: Boolean, last: Boolean, second: String? = null) {
                     val selection = if (selecting) e.key in picked else null
                     val shape = RoundedCornerShape(
-                        topStart = if (first) 18.dp else 0.dp, topEnd = if (first) 18.dp else 0.dp,
-                        bottomStart = if (last) 18.dp else 0.dp, bottomEnd = if (last) 18.dp else 0.dp,
+                        topStart = if (first) cardRadius() else 0.dp, topEnd = if (first) cardRadius() else 0.dp,
+                        bottomStart = if (last) cardRadius() else 0.dp, bottomEnd = if (last) cardRadius() else 0.dp,
                     )
-                    Box(Modifier.background(c.card, shape).entryGestures(e, shape).padding(horizontal = 4.dp, vertical = if (first || last) 2.dp else 0.dp)) {
+                    Box(Modifier.background(cardFill, shape).entryGestures(e, shape).padding(horizontal = 4.dp, vertical = if (first || last) 2.dp else 0.dp)) {
                         when (e) {
                             is Entry.FolderEntry -> FolderListRow(
                                 state.folderColor(e.folder), e.folder.name,
@@ -662,7 +704,7 @@ fun LibraryScreen(
 
                 fun LazyGridScope.spacer(key: String, h: androidx.compose.ui.unit.Dp) = full(key) { Spacer(Modifier.height(h)) }
 
-                Column(Modifier.fillMaxSize()) {
+                Column(Modifier.fillMaxSize().padding(bottom = if (zui && dedicatedPage) 96.dp else if (framed && dedicatedPage) 68.dp else 0.dp)) {
                     if (folder == null && page == LibraryPage.TASKS && !tagged) {
                         TasksPage(wide, pad, tasksView, TasksPageActions(openLink = ::openTaskLink))
                         return@Column
@@ -679,6 +721,7 @@ fun LibraryScreen(
                     }
                     // ---- Top bar --------------------------------------------------------
                     TopBar(
+                        homePen = settings.showPenBattery && folder == null && page == LibraryPage.HOME && !tagged && !searching,
                         wide = wide, pad = pad,
                         title = when {
                             folder != null -> folder.name
@@ -704,17 +747,10 @@ fun LibraryScreen(
                         onBack = { openFolder(folder?.parentId) },
                         folderMenu = { folder?.let { ItemMenuButton(state, library, Target.FolderItem(it), onAction) } },
                         query = query, onQuery = { query = it }, searchFocus = searchFocus,
-                        placeholder = when {
-                            folder != null -> "Search in ${folder.name}"
-                            tagged -> "Filter tagged"
-                            page == LibraryPage.HOME -> "Search titles, handwriting, PDFs"
-                            page == LibraryPage.FOLDERS -> "Filter folders"
-                            page == LibraryPage.RECENT -> "Filter recent"
-                            else -> "Filter notebooks"
-                        },
-                        showSearch = true,
+                        placeholder = placeholder,
+                        showSearch = !navSearch,
                         onCancelSearch = if (searching) ({ clearSearch() }) else null,
-                        focusAction = if (folder == null && page == LibraryPage.HOME && !tagged && !searching) ({ FocusTopButtonWired(compact = !wide) }) else null,
+                        focusAction = if ((!classic && wide || folder == null && page == LibraryPage.HOME && !tagged) && !searching) ({ FocusTopButtonWired(compact = !wide) }) else null,
                         sortMenu = if (page == LibraryPage.RECENT && folder == null || searching) null else ({ open, close ->
                             SortMenuContent(sort, byFolder = if (folder == null && page == LibraryPage.NOTEBOOKS && !tagged) settings.notebooksByFolder else null,
                                 onSort = { close(); chooseSort(it); if (folder == null && page == LibraryPage.NOTEBOOKS) app.settings.setNotebooksByFolder(false) },
@@ -726,12 +762,12 @@ fun LibraryScreen(
                         selecting = selecting,
                         canSelect = !(folder == null && page == LibraryPage.HOME && !searching) || true,
                         onSelect = { if (selecting) endSelecting() else selecting = true },
-                        tags = if (!wide && folder == null && (page == LibraryPage.HOME || tagged) && !searching) state.sortedTags else emptyList(),
+                        tags = if ((!classic || !wide) && folder == null && (page == LibraryPage.HOME || tagged) && !searching) state.sortedTags else emptyList(),
                         selectedTags = selectedTags,
                         onTag = { id -> tagFilter = if (id in selectedTags) selectedTags.toList() - id else selectedTags.toList() + id },
                         onAllTags = { tagFilter = emptyList() },
                         onEditTags = { dialog = DialogState.ManageTags },
-                        pickedTags = if (wide && tagged) state.sortedTags.filter { it.id in selectedTags } else emptyList(),
+                        pickedTags = if (classic && wide && tagged) state.sortedTags.filter { it.id in selectedTags } else emptyList(),
                     )
 
                     val onHome = folder == null && page == LibraryPage.HOME && !searching && !tagged
@@ -748,12 +784,13 @@ fun LibraryScreen(
                         return@Column
                     }
 
+                    val useRows = if (onHome) settings.homeLayout == HomeLayout.LIST else list
                     LazyVerticalGrid(
                         columns = GridCells.Fixed(cols),
                         state = gridState,
-                        contentPadding = PaddingValues(start = pad, end = pad, top = 4.dp, bottom = if (selecting) 120.dp else 32.dp),
+                        contentPadding = PaddingValues(start = pad, end = pad, top = 4.dp, bottom = if (selecting) 120.dp else if (framed || zui) 96.dp else 32.dp),
                         horizontalArrangement = Arrangement.spacedBy(gap),
-                        verticalArrangement = Arrangement.spacedBy(if (list && !onHome) 0.dp else 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(if (useRows) 0.dp else 16.dp),
                         modifier = Modifier.weight(1f).fillMaxWidth(),
                     ) {
                         // Column titles above list rows (not on Home, search results or Recent's own order).
@@ -767,10 +804,11 @@ fun LibraryScreen(
                         }
                         when {
                             onHome -> {
+                                val homeContent = settings.homeLayout
                                 val recents = settings.recentNotebooks.mapNotNull { state.notebook(it) }.take(3)
                                     .ifEmpty { state.notebooks.sortedByDescending { it.modifiedAt }.take(3) }
-                                if (recents.isNotEmpty()) {
-                                    full("h:jump") { OiSectionHeader("Jump back in", linkLabel = "See all", onLink = { goPage(LibraryPage.RECENT) }, modifier = Modifier.padding(top = 6.dp)) }
+                                if (homeContent == HomeLayout.CLASSIC && recents.isNotEmpty()) {
+                                    full("h:jump") { OiSectionHeader("Recently opened", linkLabel = "See all", onLink = { goPage(LibraryPage.RECENT) }, modifier = Modifier.padding(top = 6.dp)) }
                                     full("jump") {
                                         val cardW = if (contentW >= 960.dp) (contentW - 32.dp) / 3 else 342.dp
                                         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -795,18 +833,37 @@ fun LibraryScreen(
                                     spacer("s1b", 10.dp)
                                 }
                                 val folders = sortFolders(state.foldersIn(null), sort, state)
-                                full("h:folders") {
-                                    OiSectionHeader("Folders", topFolderCount.takeIf { it > 0 }, linkLabel = if (topFolderCount > preview) "All $topFolderCount folders" else null, onLink = { goPage(LibraryPage.FOLDERS) })
+                                if (homeContent != HomeLayout.CLASSIC) {
+                                    val rows = homeContent == HomeLayout.LIST
+                                    fun LazyGridScope.section(title: String, action: String, items: List<Entry>, create: () -> Unit) {
+                                        full("home:$title") {
+                                            OiSectionHeader(title, items.size, linkLabel = action,
+                                                onLink = create, modifier = Modifier.padding(vertical = if (rows) 16.dp else 4.dp))
+                                        }
+                                        entriesBlock(items, asList = rows)
+                                    }
+                                    fun LazyGridScope.folderSection() = section("Folders", "New folder", folders.map { Entry.FolderEntry(it) }) {
+                                        dialog = DialogState.NewFolder(null)
+                                    }
+                                    if (rows) folderSection()
+                                    section("Notebooks", "New notebook", sortNotebooks(state.notebooks, sort).map { Entry.NotebookEntry(it) }) {
+                                        dialog = DialogState.NewNotebook(null, NotebookKind.PAGES)
+                                    }
+                                    if (!rows) folderSection()
+                                } else {
+                                    full("h:folders") {
+                                        OiSectionHeader("Folders", topFolderCount.takeIf { it > 0 }, linkLabel = if (topFolderCount > preview) "All $topFolderCount folders" else null, onLink = { goPage(LibraryPage.FOLDERS) })
+                                    }
+                                    folders.take(preview).forEach { f -> item(key = "f:" + f.id) { Card(Entry.FolderEntry(f)) } }
+                                    item(key = "new:folder") { NewItemCard(Sym.CreateNewFolder, "New folder", Modifier.fillMaxWidth().height(132.dp)) { dialog = DialogState.NewFolder(null) } }
+                                    spacer("s2", 10.dp)
+                                    val nbs = sortNotebooks(state.notebooks, sort)
+                                    full("h:notebooks") {
+                                        OiSectionHeader("Notebooks", state.notebooks.size.takeIf { it > 0 }, linkLabel = if (state.notebooks.size > preview) "All ${state.notebooks.size} notebooks" else null, onLink = { goPage(LibraryPage.NOTEBOOKS) })
+                                    }
+                                    nbs.take(preview).forEach { n -> item(key = "n:" + n.id) { Card(Entry.NotebookEntry(n)) } }
+                                    item(key = "new:notebook") { NewItemCard(Sym.NoteAdd, "New notebook", Modifier.fillMaxWidth().aspectRatio(198f / 236f)) { dialog = DialogState.NewNotebook(null, NotebookKind.PAGES) } }
                                 }
-                                folders.take(preview).forEach { f -> item(key = "f:" + f.id) { Card(Entry.FolderEntry(f)) } }
-                                item(key = "new:folder") { NewItemCard(Sym.CreateNewFolder, "New folder", Modifier.fillMaxWidth().height(132.dp)) { dialog = DialogState.NewFolder(null) } }
-                                spacer("s2", 10.dp)
-                                val nbs = sortNotebooks(state.notebooks, sort)
-                                full("h:notebooks") {
-                                    OiSectionHeader("Notebooks", state.notebooks.size.takeIf { it > 0 }, linkLabel = if (state.notebooks.size > preview) "All ${state.notebooks.size} notebooks" else null, onLink = { goPage(LibraryPage.NOTEBOOKS) })
-                                }
-                                nbs.take(preview).forEach { n -> item(key = "n:" + n.id) { Card(Entry.NotebookEntry(n)) } }
-                                item(key = "new:notebook") { NewItemCard(Sym.NoteAdd, "New notebook", Modifier.fillMaxWidth().aspectRatio(198f / 236f)) { dialog = DialogState.NewNotebook(null, NotebookKind.PAGES) } }
                             }
                             searching -> {
                                 val titleFolders = entries.filterIsInstance<Entry.FolderEntry>()
@@ -927,10 +984,33 @@ fun LibraryScreen(
                     }
                 }
 
+                if (zui && !selecting) {
+                    Box(Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 16.dp)) {
+                        ZuiNewButton { newMenu = true }
+                        OiMenu(newMenu, { newMenu = false }, width = 300.dp) { newMenuContent() }
+                    }
+                } else if (framed && !selecting) {
+                    Box(Modifier.align(Alignment.BottomEnd)) {
+                        Row(
+                            Modifier.frameSurface(FrameEdge.BottomRight).clickable { newMenu = true }
+                                .padding(start = 24.dp, end = 20.dp, top = 12.dp, bottom = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            Box(Modifier.size(38.dp).background(c.button, CircleShape), contentAlignment = Alignment.Center) {
+                                SymIcon(Sym.Add, size = 24.dp, tint = c.onButton)
+                            }
+                            Text("New", style = OiType.LabelStrong, color = c.text)
+                            SymIcon(Sym.ExpandLess, size = 20.dp, tint = c.textMuted)
+                        }
+                        OiMenu(newMenu, { newMenu = false }, width = 300.dp) { newMenuContent() }
+                    }
+                }
+
                 // Select mode's floating bar.
                 if (selecting) {
                     SelectionBar(
-                        Modifier.align(Alignment.BottomCenter).padding(bottom = 24.dp),
+                        Modifier.align(Alignment.BottomCenter).padding(bottom = if (edgeTheme) 0.dp else 24.dp),
                         count = pickedCount,
                         allPicked = shown.isNotEmpty() && shown.all { it.key in picked },
                         canExport = pickedNotebooks.isNotEmpty(),
@@ -955,6 +1035,7 @@ fun LibraryScreen(
 /** Top bar: title (or a folder's breadcrumb), search, sort, grid/list, Select; on narrow screens a second row. */
 @Composable
 private fun TopBar(
+    homePen: Boolean,
     wide: Boolean,
     pad: androidx.compose.ui.unit.Dp,
     title: String,
@@ -1015,7 +1096,12 @@ private fun TopBar(
         }
     }
 
-    Column(Modifier.fillMaxWidth().statusBarsPadding().padding(start = pad, end = pad, top = 26.dp, bottom = 18.dp), verticalArrangement = Arrangement.spacedBy(if (wide) 0.dp else 20.dp)) {
+    val header = if (edgeTheme && !showSearch) Modifier.padding(start = pad).frameSurface(FrameEdge.TopRight).padding(horizontal = pad, vertical = 14.dp)
+    else if (!showSearch) Modifier.padding(horizontal = pad, vertical = 14.dp)
+    else if (edgeTheme) Modifier.padding(start = pad, bottom = 18.dp)
+        .frameSurface(FrameEdge.TopRight).padding(horizontal = 22.dp, vertical = 16.dp)
+    else Modifier.padding(start = pad, end = pad, top = 26.dp, bottom = 18.dp)
+    Column(Modifier.fillMaxWidth().statusBarsPadding().then(header), verticalArrangement = Arrangement.spacedBy(if (wide && tags.isEmpty()) 0.dp else if (wide) 10.dp else 20.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             if (folder != null) {
                 OiIconButton(Sym.ArrowBack, "Back", onBack, tint = c.text)
@@ -1033,7 +1119,11 @@ private fun TopBar(
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     if (folderColor != null) SymIcon(Sym.Folder, size = 28.dp, tint = folderIconColor(folderColor), filled = true)
                     Text(title, style = if (folder != null) OiType.ScreenTitle.copy(fontSize = OiType.ScreenTitle.fontSize * 0.94f) else OiType.ScreenTitle, color = c.text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                    if (count != null) Text("$count", style = OiType.Section.copy(fontSize = OiType.Section.fontSize * 1.1f), color = c.textFaint)
+                    if (count != null) {
+                        if (oneUi9) Text("$count", style = OiType.LabelStrong, color = c.onPrimarySoft,
+                            modifier = Modifier.background(c.primarySoft, CircleShape).padding(horizontal = 11.dp, vertical = 4.dp))
+                        else Text("$count", style = OiType.Section.copy(fontSize = OiType.Section.fontSize * 1.1f), color = c.textFaint)
+                    }
                     if (folder != null) folderMenu()
                 }
                 if (subtitle != null) Text(subtitle, style = OiType.Body.copy(fontSize = OiType.Count.fontSize * 1.04f), color = c.textMuted)
@@ -1045,6 +1135,7 @@ private fun TopBar(
                     }
                 }
             }
+            if (homePen && onCancelSearch == null) HomePenBattery()
             if (wide) {
                 focusAction?.invoke()
                 if (showSearch) Search(Modifier.width(if (onCancelSearch != null) 420.dp else 320.dp))
@@ -1104,7 +1195,7 @@ private fun SelectionBar(
 ) {
     val c = Oi.colors
     Row(
-        modifier.height(60.dp).shadow(28.dp, RoundedCornerShape(30.dp)).clip(RoundedCornerShape(30.dp)).background(c.card).border(1.dp, c.outline, RoundedCornerShape(30.dp)).padding(horizontal = 8.dp),
+        modifier.height(60.dp).then(if (edgeTheme) Modifier.frameSurface(FrameEdge.Bottom) else Modifier.oneUiCard(30.dp)).padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
@@ -1147,7 +1238,7 @@ private fun WelcomeEmpty(modifier: Modifier, onNotebook: () -> Unit, onPdf: () -
     Box(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         Column(Modifier.padding(bottom = 60.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
             WelcomeArt()
-            Text("Welcome to Openink", style = OiType.DialogTitle.copy(fontSize = OiType.DialogTitle.fontSize * 1.1f), color = c.text)
+            Text("Welcome to Inkpad", style = OiType.DialogTitle.copy(fontSize = OiType.DialogTitle.fontSize * 1.1f), color = c.text)
             Text("Start a notebook to write by hand, or bring in a PDF to write on.", style = OiType.Body.copy(fontSize = OiType.Label.fontSize), color = c.textMuted)
             Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 OiButton("New notebook", onNotebook, sym = Sym.NoteAdd)
@@ -1155,7 +1246,7 @@ private fun WelcomeEmpty(modifier: Modifier, onNotebook: () -> Unit, onPdf: () -
                 OiButton("New folder", onFolder, kind = OiButtonKind.Text, sym = Sym.CreateNewFolder)
             }
             notesFolder()
-            Text("Tip: share a PDF from any app to Openink to import it", style = OiType.Meta.copy(fontSize = OiType.Count.fontSize), color = c.textFaint)
+            Text("Tip: share a PDF from any app to Inkpad to import it", style = OiType.Meta.copy(fontSize = OiType.Count.fontSize), color = c.textFaint)
         }
     }
 }
@@ -1230,6 +1321,7 @@ private fun LibraryDialogs(
                 onDismiss = close,
             )
         }
+        is DialogState.Cover -> NotebookCoverDialog(d.notebook, onDismiss = close)
         is DialogState.Export -> ExportDialog(notebookId = d.notebook.id, title = d.notebook.title, kind = d.notebook.kind, onDismiss = close)
         is DialogState.FolderColor -> ColorPickerDialog(
             initial = state.folderColor(d.folder), title = "Folder colour",

@@ -306,7 +306,7 @@ private fun taskHint(task: ModelTask) = when (task) {
 
 private fun inferMaker(e: ModelEntry): String = when {
     e.imported != null -> "Imported file"
-    !e.catalog?.maker.isNullOrBlank() -> e.catalog!!.maker
+    !e.catalog?.maker.isNullOrBlank() -> e.catalog.maker
     e.licence.contains("Google", ignoreCase = true) -> "Google"
     e.licence.contains("Alibaba", ignoreCase = true) -> "Alibaba Qwen"
     e.licence.contains("Microsoft", ignoreCase = true) -> "Microsoft"
@@ -1003,7 +1003,7 @@ private fun ModelAccordionDetails(
         ) {
             SymIcon(Sym.Error, size = 18.dp, tint = c.danger, filled = true)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text("This model needs a newer Openink", style = aiText(13.5f, FontWeight.SemiBold), color = c.danger)
+                Text("This model needs a newer Inkpad", style = aiText(13.5f, FontWeight.SemiBold), color = c.danger)
                 Text(
                     "The file uses a newer AI engine format than this version supports. Check About for updates, or delete this file.",
                     style = aiText(12f, lineHeight = 16f),
@@ -1041,7 +1041,7 @@ private fun ModelAccordionDetails(
         ) {
             SymIcon(Sym.Info, size = 16.dp, tint = c.textMuted)
             Text(
-                "Openink hasn't tested this model. Run the speed test after downloading to see how it runs.",
+                "Inkpad hasn't tested this model. Run the speed test after downloading to see how it runs.",
                 style = aiText(12f, lineHeight = 16f),
                 color = c.textMuted,
                 modifier = Modifier.weight(1f),
@@ -1357,7 +1357,7 @@ private fun ImportFooter(task: ModelTask, models: ModelManager, state: ModelsSta
                     SymIcon(Sym.Close, size = 20.dp, tint = c.textMuted, contentDescription = "Close")
                 }
             }
-            Text("Needs ${task.fileHint}. The file is copied into Openink and checked; you can delete the original afterwards.", style = aiText(13.5f, lineHeight = 19f), color = c.textMuted)
+            Text("Needs ${task.fileHint}. The file is copied into Inkpad and checked; you can delete the original afterwards.", style = aiText(13.5f, lineHeight = 19f), color = c.textMuted)
             AiLabeledField("Name", name, { name = it }, "Model name")
             AiLabeledField("Languages (e.g. Hindi)", languages, { languages = it }, "English, Hindi")
             AiDialogButtons {
@@ -1389,16 +1389,18 @@ internal val AiOrangeBase = Color(0xFFF59E42)
 
 /** Green text on its 14 % tint: brighter on dark, deeper on light (FigCraft #3DD68C / #13854E). */
 @Composable
-internal fun aiGreen() = if (LocalDarkUi.current) AiGreenBase else Color(0xFF13854E)
+internal fun aiGreen() = if (zui && LocalDarkUi.current) Zui.success else if (LocalDarkUi.current) AiGreenBase else Color(0xFF13854E)
 
 @Composable
-internal fun aiOrange() = if (LocalDarkUi.current) AiOrangeBase else Color(0xFFB45309)
+internal fun aiOrange() = if (zui && LocalDarkUi.current) Zui.amber else if (LocalDarkUi.current) AiOrangeBase else Color(0xFFB45309)
 
 @Composable
 private fun aiOrangeBar() = AiOrangeBase
 
+@Composable
 internal fun aiText(size: Float, weight: FontWeight = FontWeight.Normal, lineHeight: Float? = null) = TextStyle(
-    fontFamily = InterFamily, fontWeight = weight, fontSize = size.sp,
+    fontFamily = if (zui) androidx.compose.ui.text.font.FontFamily.SansSerif else InterFamily, fontWeight = weight, fontSize = size.sp,
+    fontFeatureSettings = if (zui) "tnum" else null,
     lineHeight = lineHeight?.sp ?: androidx.compose.ui.unit.TextUnit.Unspecified,
 )
 
@@ -1450,10 +1452,10 @@ internal fun AiPill(
         val c = Oi.colors
         val (bg, fg) = when {
             !enabled -> (if (kind == AiPillKind.Quiet || kind == AiPillKind.Link) Color.Transparent else c.field) to c.textFaint
-            kind == AiPillKind.Primary -> c.primary to c.onPrimary
-            kind == AiPillKind.Secondary -> c.field to c.text
+            kind == AiPillKind.Primary -> c.button to c.onButton
+            kind == AiPillKind.Secondary -> (if (zui && border) Color.Transparent else c.field) to c.text
             kind == AiPillKind.Quiet -> Color.Transparent to c.textMuted
-            kind == AiPillKind.Danger -> OiAccent.DeleteRed to Color.White
+            kind == AiPillKind.Danger -> (if (zui) c.danger else OiAccent.DeleteRed) to Color.White
             kind == AiPillKind.Link -> Color.Transparent to c.primary
             else -> c.field to c.danger
         }

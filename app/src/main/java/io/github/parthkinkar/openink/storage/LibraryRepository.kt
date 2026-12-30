@@ -329,6 +329,10 @@ class LibraryRepository(
         updateNotebook(id) { if (it.folderId == folderId) it else it.copy(folderId = folderId, position = position) }
     }
 
+    fun setCover(id: String, asset: String?) = updateNotebook(id) {
+        it.copy(coverAsset = asset, modifiedAt = System.currentTimeMillis())
+    }
+
     fun setFavorite(id: String, favorite: Boolean) = updateNotebook(id) { it.copy(favorite = favorite) }
 
     fun setViewOnly(id: String, viewOnly: Boolean) = updateNotebook(id) { it.copy(viewOnly = viewOnly) }
@@ -388,7 +392,7 @@ class LibraryRepository(
             remote.folders.filter { it.id !in localIds && it.id !in deleted }
         val remoteNotebooks = remote.notebooks.associateBy { it.id }
         val notebooks = if (!adoptRemote) s.notebooks else s.notebooks.map { n ->
-            remoteNotebooks[n.id]?.let { r -> n.copy(title = r.title, folderId = r.folderId, viewOnly = r.viewOnly, nightMode = r.nightMode, favorite = r.favorite, position = r.position, tags = r.tags) } ?: n
+            remoteNotebooks[n.id]?.let { r -> n.copy(title = r.title, folderId = r.folderId, viewOnly = r.viewOnly, nightMode = r.nightMode, favorite = r.favorite, position = r.position, tags = r.tags, coverAsset = r.coverAsset) } ?: n
         }
         // Tags: like folders, new ones are always added; existing ones follow the other device with adoptRemote.
         val remoteTags = remote.tags.associateBy { it.id }
@@ -441,6 +445,9 @@ class LibraryRepository(
                     tags = it.optJSONArray("tags").strings(),
                     position = it.optLong("position", 0),
                     notesOf = it.optStringOrNull("notesOf"),
+                    coverAsset = it.optStringOrNull("cover")?.takeIf { name ->
+                        name.endsWith(".jpg") && name.length == 40 && name.dropLast(4).all { c -> c.isLetterOrDigit() || c == '-' }
+                    },
                 )
             }
             val tags = json.optJSONArray("tags").objects().map {
@@ -476,6 +483,7 @@ class LibraryRepository(
                     .put("position", it.position)
                     .put("tags", JSONArray(it.tags))
                     .apply { it.notesOf?.let { of -> put("notesOf", of) } }
+                    .put("cover", it.coverAsset)
             }))
             .put("tags", JSONArray(state.tags.map {
                 JSONObject().put("id", it.id).put("name", it.name).put("position", it.position)

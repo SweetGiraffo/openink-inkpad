@@ -86,33 +86,9 @@ import kotlinx.coroutines.delay
  * and the user's favourite pens (saved with colour and width).
  */
 
-/** A pen's icon, like [PenIcon] but with the tip of its kind, filled with the ink colour. */
 @Composable
 internal fun PenTypeIcon(type: PenType, outline: Color, ink: Color, size: Dp = 23.dp) {
-    if (type == PenType.BALLPOINT) { PenIcon(outline, ink, size = size); return }
-    Canvas(Modifier.size(size)) {
-        val k = this.size.minDimension / 24f
-        drawContext.transform.scale(k, k, Offset.Zero)
-        rotate(-45f, pivot = Offset(12f, 12f)) {
-            val line = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.5f, cap = StrokeCap.Round, join = StrokeJoin.Round)
-            val tip = Path().apply {
-                when (type) {
-                    // A pointed nib with shoulders.
-                    PenType.FOUNTAIN -> { moveTo(1.8f, 12f); cubicTo(4.5f, 11.2f, 6f, 9.6f, 9f, 9f); lineTo(9f, 15f); cubicTo(6f, 14.4f, 4.5f, 12.8f, 1.8f, 12f) }
-                    // A flat edge, wider than the pen.
-                    PenType.CALLIGRAPHY -> { moveTo(2.8f, 8f); lineTo(9f, 10f); lineTo(9f, 14f); lineTo(2.8f, 16f) }
-                    // Bristles that bulge and end in a point.
-                    else -> { moveTo(1.5f, 13f); cubicTo(3f, 9.5f, 5.5f, 8f, 9f, 9.6f); lineTo(9f, 14.4f); cubicTo(6f, 16f, 4f, 14.6f, 1.5f, 13f) }
-                }
-                close()
-            }
-            drawPath(tip, ink)
-            drawPath(tip, outline, style = line)
-            if (type == PenType.FOUNTAIN) drawLine(outline, Offset(3.5f, 12f), Offset(6.4f, 12f), strokeWidth = 1.1f, cap = StrokeCap.Round)
-            drawRoundRect(outline, Offset(9f, 9.8f), Size(12f, 4.4f), CornerRadius(1.6f), style = line)
-            drawLine(outline, Offset(12.5f, 9.8f), Offset(12.5f, 14.2f), strokeWidth = 1.5f)
-        }
-    }
+    PenIcon(type, outline, ink, size = size)
 }
 
 private val sampleRenderer by lazy { Brushes.createOffscreenRenderer() }

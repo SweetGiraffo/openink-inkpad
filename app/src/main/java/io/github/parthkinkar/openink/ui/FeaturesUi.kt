@@ -55,7 +55,7 @@ import io.github.parthkinkar.openink.help.Place
 import io.github.parthkinkar.openink.help.Topic
 
 /*
- * "Find a feature": the list of what Openink can do (help/Features.kt), searched by everyday words.
+ * "Find a feature": the list of what Inkpad can do (help/Features.kt), searched by everyday words.
  * A row on the library's search, a side panel in a notebook, a dialog from Settings.
  */
 
@@ -113,7 +113,7 @@ private fun FeatureFinder(
             if (none) item("none") {
                 Column(Modifier.padding(horizontal = 4.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text("Nothing found for “${query.trim()}”", style = OiType.LabelStrong, color = c.text)
-                    Text("Openink may call it something else. Try another word, or look through the topics.", style = OiType.Body, color = c.textMuted)
+                    Text("Inkpad may call it something else. Try another word, or look through the topics.", style = OiType.Body, color = c.textMuted)
                 }
             }
             if (!blank) items(result.found, key = { it.id }) { f -> FeatureRow(f, f.id == opened) { pick(f) } }

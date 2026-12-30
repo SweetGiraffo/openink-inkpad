@@ -685,6 +685,12 @@ abstract class InkSurfaceView(context: Context) : FrameLayout(context), InProgre
     /** Redraw request from outside, e.g. when a picture finished loading. */
     fun refresh() = redraw()
 
+    /** Release derived caches without touching strokes, undo history or the page model. */
+    internal open fun trimForBackground() {
+        inkCache.clear()
+        assets?.trimForBackground()
+    }
+
     // ---- Low-latency ink ---------------------------------------------------------------------
 
     private val inProgressLayer = InProgressStrokesView(context)
@@ -738,6 +744,7 @@ abstract class InkSurfaceView(context: Context) : FrameLayout(context), InProgre
     }
 
     override fun onDetachedFromWindow() {
+        stylusAudioEngine()?.stopNibLoop()
         clearTapeReveals()
         super.onDetachedFromWindow()
         pacer.release()
@@ -1081,6 +1088,11 @@ abstract class InkSurfaceView(context: Context) : FrameLayout(context), InProgre
         when {
             (viewOnly || (!stylus && stylusOnly)) && (tapeTarget != null || tool == Tool.TAPE) -> startPan(event, index)
             viewOnly -> { startPan(event, index); startLongPress(event, index) } // view-only: pen and finger just scroll
+            // Pen-only limits writing. A finger can still manipulate an already selected
+            // picture, but must never start a new lasso or grab the page outside its frame.
+            !stylus && stylusOnly && tool == Tool.LASSO && selectionOnlyImages() &&
+                event.getTouchMajor(index) <= PALM_DP * density && event.eventTime - lastStylusTime >= PEN_HOVER_MS &&
+                hitHandle(event.getX(index), event.getY(index)) != null -> startSelectGesture(event, index, false)
             !stylus && stylusOnly -> { startPan(event, index); startLongPress(event, index) }
             gutterPan -> startPan(event, index, gutter = true)
             erase -> startErase(event, index, stylus)
@@ -1822,6 +1834,9 @@ abstract class InkSurfaceView(context: Context) : FrameLayout(context), InProgre
         mode = Mode.DRAW
         stabilizer = if (penSmoothing > 0 && tool == Tool.PEN && snap == null) Stabilizer(penSmoothing, event.getX(index), event.getY(index), event.eventTime) else null
         steadyPressure = event.getPressure(index)
+        lastAudioX = event.getX(index)
+        lastAudioY = event.getY(index)
+        lastAudioMs = event.eventTime
         drawnCount = 0
         if (snap == null) {
             noteDrawn(event, index)
@@ -1830,10 +1845,29 @@ abstract class InkSurfaceView(context: Context) : FrameLayout(context), InProgre
         }
     }
 
+    private var lastAudioX = 0f
+    private var lastAudioY = 0f
+    private var lastAudioMs = 0L
+
+    private fun stylusAudioEngine() =
+        (context.applicationContext as? io.github.parthkinkar.openink.OpeninkApp)?.stylusAudio
+
     private fun moveDraw(event: MotionEvent) {
         val id = activeStrokeId ?: return
         val index = event.findPointerIndex(activePointerId)
         if (index < 0) return
+        if (tool == Tool.PEN) {
+            val dt = (event.eventTime - lastAudioMs).coerceAtLeast(1L).toFloat()
+            val dist = hypot(event.getX(index) - lastAudioX, event.getY(index) - lastAudioY)
+            if (dist < 1.2f) {
+                stylusAudioEngine()?.fadeToSilence()
+            } else {
+                stylusAudioEngine()?.updateMotion(dist / dt, event.getPressure(index))
+                lastAudioX = event.getX(index)
+                lastAudioY = event.getY(index)
+                lastAudioMs = event.eventTime
+            }
+        }
         rulerSnap?.let { snap ->
             // Along the ruler: no prediction (it would be bent off the edge's line anyway).
             val ev = snappedEvent(event, index, MotionEvent.ACTION_MOVE, snap)
@@ -1969,6 +2003,7 @@ abstract class InkSurfaceView(context: Context) : FrameLayout(context), InProgre
     }
 
     private fun endLine(commit: Boolean) {
+        stylusAudioEngine()?.stopNibLoop()
         val l = line
         val stroke = lineStroke
         line = null
@@ -2559,6 +2594,7 @@ abstract class InkSurfaceView(context: Context) : FrameLayout(context), InProgre
     private fun finishCurrent(event: MotionEvent) {
         when (mode) {
             Mode.DRAW -> {
+                stylusAudioEngine()?.fadeToSilence()
                 val id = activeStrokeId
                 if (id != null) {
                     // Android marks touches it decided were a palm as canceled (Android 13+).
@@ -2596,7 +2632,13 @@ abstract class InkSurfaceView(context: Context) : FrameLayout(context), InProgre
                     if (!cancelled) tapTape(event)
                 } else endLasso()
             }
-            Mode.MOVE, Mode.SCALE, Mode.ROTATE -> endTransform(commit = true)
+            Mode.MOVE, Mode.SCALE, Mode.ROTATE -> {
+                val canceled = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                    (event.flags and MotionEvent.FLAG_CANCELED) != 0
+                // A short drag can deliver its last (or only) displacement on lift.
+                if (!canceled) moveTransform(event)
+                endTransform(commit = !canceled)
+            }
             Mode.PAN, Mode.GUTTER_PAN -> {
                 val canceled = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && (event.flags and MotionEvent.FLAG_CANCELED) != 0
                 if (mode == Mode.PAN && !canceled) tapTape(event)
@@ -2638,6 +2680,7 @@ abstract class InkSurfaceView(context: Context) : FrameLayout(context), InProgre
     }
 
     private fun abortCurrent(event: MotionEvent) {
+        stylusAudioEngine()?.stopNibLoop()
         when (mode) {
             Mode.DRAW -> activeStrokeId?.let {
                 pacer.drop()

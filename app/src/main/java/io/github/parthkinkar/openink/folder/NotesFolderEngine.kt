@@ -47,7 +47,7 @@ interface NotesSource {
 
 /** Another tablet has made this folder its own since. */
 class OtherTablet(val name: String) : IOException("Folder in use by $name")
-class NewerFormat : IOException("Written by a newer version of Openink")
+class NewerFormat : IOException("Written by a newer version of Inkpad")
 
 /**
  * Backs the library up into a folder the user picked, and brings it back from there.
@@ -55,7 +55,7 @@ class NewerFormat : IOException("Written by a newer version of Openink")
  * In the folder: a PDF copy of every notebook in the library's own folders; [DATA] with
  * `library.json`, `tasks.json`, `graph.json` and `notebooks/<id>/` (`notebook.openink`, `assets/`,
  * `recordings/`); [DELETED] with what was deleted in the last [KEEP_DAYS] days. One way: only a
- * restore reads notes from it. Files Openink didn't make are never touched.
+ * restore reads notes from it. Files Inkpad didn't make are never touched.
  */
 class NotesFolderEngine(
     tree: FolderTree,
@@ -71,7 +71,7 @@ class NotesFolderEngine(
 
     // ---- Finding our place -------------------------------------------------------------------
 
-    /** Our folder inside the picked one: itself when it's ours or empty, else "Openink" in it. */
+    /** Our folder inside the picked one: itself when it's ours or empty, else "Inkpad" in it. */
     private fun home(make: Boolean): String? {
         if (walker.child(rootId, DATA)?.folder == true) return rootId
         val inside = walker.child(rootId, HOME)?.takeIf { it.folder }
@@ -329,7 +329,7 @@ class NotesFolderEngine(
         copies.items.forEachIndexed { i, (parent, copy) ->
             progress(i)
             walker.delete(parent, copy)
-            // The "Openink" folder around it, when nothing else is left in it.
+            // The "Inkpad" folder around it, when nothing else is left in it.
             if (parent != rootId && walker.child(rootId, HOME)?.id == parent && walker.child(rootId, DATA) != null) {
                 val empty = try { walker.tree.list(parent).isEmpty() } catch (e: FolderHidden) { false }
                 if (empty) walker.child(rootId, HOME)?.let { walker.delete(rootId, it) }
@@ -411,7 +411,7 @@ class NotesFolderEngine(
         val news get() = missing.size + different.size
     }
 
-    /** Looks what's in the folder; null when Openink never saved there. */
+    /** Looks what's in the folder; null when Inkpad never saved there. */
     fun look(): Found? {
         val data = home(make = false)?.let { walker.child(it, DATA) }
         if (data == null) {
@@ -544,7 +544,7 @@ class NotesFolderEngine(
         private const val INFO = "deleted.json"
         const val FORMAT = 1
         private const val UNNAMED = "Notebook without a name"
-        /** Names become file paths on this tablet: only ids Openink makes. */
+        /** Names become file paths on this tablet: only ids Inkpad makes. */
         private val ID = Regex("[A-Za-z0-9-]{1,64}")
         const val KEEP_DAYS = 30L
     }

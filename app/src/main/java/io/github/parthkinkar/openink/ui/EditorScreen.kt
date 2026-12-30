@@ -85,6 +85,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.size
@@ -117,6 +118,8 @@ import io.github.parthkinkar.openink.model.newId
 import io.github.parthkinkar.openink.settings.AppSettings
 import io.github.parthkinkar.openink.settings.TapAction
 import io.github.parthkinkar.openink.settings.ToolId
+import io.github.parthkinkar.openink.settings.NoteLayout
+import io.github.parthkinkar.openink.settings.PenBatteryAlignment
 import io.github.parthkinkar.openink.settings.ToolbarPosition
 import io.github.parthkinkar.openink.storage.DiskDispatcher
 import io.github.parthkinkar.openink.storage.ClipEntry
@@ -169,6 +172,12 @@ private object ToolMemory {
     var ruler = RulerState()
     /** The tool-settings bar is open (opened with the arrow at the end of the toolbar). */
     var optionsOpen = true
+    var dockCollapsed = false
+    var layoutBars = JSONObject()
+    var floatingDock: DockAnchor? = null
+    var optionsDock: DockAnchor? = null
+    var penDock: DockAnchor? = null
+    var penDockOpen = false
     private var loaded = false
 
     /** Reads the saved choices once per app start; unknown or missing values keep the defaults. */
@@ -275,6 +284,12 @@ private object ToolMemory {
             )
         }
         optionsOpen = o.optBoolean("optionsOpen", optionsOpen)
+        dockCollapsed = o.optBoolean("dockCollapsed", false)
+        layoutBars = o.optJSONObject("layoutBars") ?: JSONObject()
+        floatingDock = DockAnchor.read(o.optJSONObject("floatingDock"))
+        optionsDock = DockAnchor.read(o.optJSONObject("optionsDock"))
+        penDock = DockAnchor.read(o.optJSONObject("penDock"))
+        penDockOpen = o.optBoolean("penDockOpen", false)
     }
 
     fun toJson(): String = JSONObject()
@@ -289,6 +304,11 @@ private object ToolMemory {
         .put("stylusOnly", stylusOnly).put("penSeen", penSeen).put("selectMode", selectMode.name)
         .put("tapeColor", tape.color).put("tapeThickness", tape.thickness.toDouble()).put("tapePattern", tape.pattern.name)
         .put("shapeKind", shapeKind.name).put("lineStyle", lineStyle.name).put("optionsOpen", optionsOpen)
+        .put("dockCollapsed", dockCollapsed).put("layoutBars", layoutBars)
+        .put("floatingDock", floatingDock?.toJson())
+        .put("optionsDock", optionsDock?.toJson())
+        .put("penDock", penDock?.toJson())
+        .put("penDockOpen", penDockOpen)
         .put("penType", penType.name).put("nibAngle", nibAngle)
         .put("penPressures", JSONObject().apply { penPressures.forEach { (pen, level) -> put(pen.name, level) } })
         .put("favouritePens", FavouritePen.toJson(favouritePens))
@@ -345,7 +365,18 @@ class EditorTools(saved: String) {
     /** The ruler (an add-on to every tool, kept between notebooks); [rulerBar]: the options bar shows its settings. */
     var ruler by mutableStateOf(ToolMemory.ruler)
     var rulerBar by mutableStateOf(true)
-    var optionsOpen by mutableStateOf(ToolMemory.optionsOpen)
+    val optionsOpen = NoteLayout.entries.associateWith {
+        mutableStateOf(if (it == NoteLayout.CLASSIC) ToolMemory.optionsOpen
+            else ToolMemory.layoutBars.optBoolean("options_$it", it != NoteLayout.FOLIO))
+    }
+    val dockCollapsed = NoteLayout.entries.associateWith {
+        mutableStateOf(if (it == NoteLayout.CLASSIC) ToolMemory.dockCollapsed
+            else ToolMemory.layoutBars.optBoolean("collapsed_$it", false))
+    }
+    internal var floatingDock by mutableStateOf(ToolMemory.floatingDock)
+    internal var optionsDock by mutableStateOf(ToolMemory.optionsDock)
+    internal var penDock by mutableStateOf(ToolMemory.penDock)
+    internal var penDockOpen by mutableStateOf(ToolMemory.penDockOpen)
 }
 
 private fun Tool.toolId() = when (this) {
@@ -450,7 +481,9 @@ fun EditorScreen(
     // The sticky note being typed in on the page (null = none), and its text.
     var stickyEditing by remember { mutableStateOf<StickyEditing?>(null) }
     var stickyValue by remember { mutableStateOf(TextFieldValue("")) }
-    var optionsOpen by tools::optionsOpen
+    val noteLayout = settings.noteDesign.layout
+    var optionsOpen by tools.optionsOpen.getValue(noteLayout)
+    var dockCollapsed by tools.dockCollapsed.getValue(noteLayout)
     // The text box being typed into on the page (null = none), and its text.
     var textEditing by remember { mutableStateOf<TextEditing?>(null) }
     var textValue by remember { mutableStateOf(TextFieldValue("")) }
@@ -458,6 +491,8 @@ fun EditorScreen(
     // "Hide my notes": only the PDF shows, and nothing can be written meanwhile.
     var notesHidden by remember(notebookId) { mutableStateOf(false) }
     val viewOnly = viewOnlyOn || notesHidden
+    val focMin = settings.focMin && !viewOnly
+    val exitFocus: () -> Unit = { app.settings.setFocMin(false) }
     var nightMode by remember(notebookId) { mutableStateOf(meta?.nightMode ?: sideNotesOf?.let { app.library.state.value.notebook(it)?.nightMode } ?: false) }
     // Bumped whenever the selection (or the ink clipboard) changes.
     var selectionTick by remember { mutableIntStateOf(0) }
@@ -495,6 +530,7 @@ fun EditorScreen(
     var showTemplateEditor by remember { mutableStateOf(false) }
     /** The page being saved as a template of the user's own. */
     var templatePageId by remember { mutableStateOf<String?>(null) }
+    var showCover by remember(notebookId) { mutableStateOf(false) }
     var showPageManager by remember { mutableStateOf(false) }
     // Cropping a picture: the canvas shows the crop frame, the editor its buttons.
     var cropping by remember { mutableStateOf(false) }
@@ -1051,7 +1087,14 @@ fun EditorScreen(
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner, session) {
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_STOP) { commitTextNow(); surface.landInk(); session.flush(); saveViewNow(); app.recordings.pause() }
+            if (event == Lifecycle.Event.ON_STOP) {
+                commitTextNow()
+                surface.landInk()
+                session.flush()
+                saveViewNow()
+                app.recordings.pause()
+                surface.trimForBackground()
+            } else if (event == Lifecycle.Event.ON_START) surface.refresh()
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose {
@@ -1071,6 +1114,7 @@ fun EditorScreen(
     }
 
     if (!pane.second) BackHandler(onBack = onClose)
+    BackHandler(enabled = active && focMin, onBack = exitFocus)
     // Registered after the one above, so while typing, Back finishes the text box instead of leaving.
     BackHandler(enabled = textEditing != null) { commitText() }
     BackHandler(enabled = stickyEditing != null) { commitSticky() }
@@ -1125,7 +1169,7 @@ fun EditorScreen(
 
     // Push toolbar choices into the canvas whenever any of them changes. (Keys make this re-run on
     // change; a plain SideEffect would miss changes made inside the toolbar's own composable scope.)
-    LaunchedEffect(surface, active, tool, colors, paneColors, settings.penPressure, widths, eraserMode, eraserSize, settings.eraserGrows, stylusOnly, selectMode, viewOnly, shapeKind, lineStyle, penType, nibAngle, penPressures, favouritePens, textStyle, textColor, optionsOpen, laser, sticky, ruler, tableStyle, tape) {
+    LaunchedEffect(surface, active, tool, colors, paneColors, settings.penPressure, widths, eraserMode, eraserSize, settings.eraserGrows, stylusOnly, selectMode, viewOnly, shapeKind, lineStyle, penType, nibAngle, penPressures, favouritePens, textStyle, textColor, noteLayout, optionsOpen, dockCollapsed, tools.floatingDock, tools.optionsDock, tools.penDock, tools.penDockOpen, laser, sticky, ruler, tableStyle, tape) {
         if (active) {
             ToolMemory.colors = colors
             ToolMemory.widths = widths
@@ -1142,7 +1186,17 @@ fun EditorScreen(
             ToolMemory.favouritePens = favouritePens
             ToolMemory.textStyle = textStyle
             ToolMemory.textColor = textColor
-            ToolMemory.optionsOpen = optionsOpen
+            if (noteLayout == NoteLayout.CLASSIC) {
+                ToolMemory.optionsOpen = optionsOpen
+                ToolMemory.dockCollapsed = dockCollapsed
+            } else {
+                ToolMemory.layoutBars.put("options_$noteLayout", optionsOpen)
+                    .put("collapsed_$noteLayout", dockCollapsed)
+            }
+            ToolMemory.floatingDock = tools.floatingDock
+            ToolMemory.optionsDock = tools.optionsDock
+            ToolMemory.penDock = tools.penDock
+            ToolMemory.penDockOpen = tools.penDockOpen
             ToolMemory.laser = laser
             ToolMemory.sticky = sticky
             ToolMemory.ruler = ruler
@@ -1208,26 +1262,46 @@ fun EditorScreen(
 
     // Where the floating bars are, so pages are laid out next to them, not under them.
     val position = settings.toolbarPosition
+    val studio = noteLayout == NoteLayout.STUDIO && !focMin && !viewOnly && !dockCollapsed
+    val studioSide = studio && (position == ToolbarPosition.LEFT || position == ToolbarPosition.RIGHT)
+    val hideTop = settings.noteDesign.hideTopBar && !focMin && !viewOnly
+    val folio = noteLayout == NoteLayout.FOLIO && !focMin && !viewOnly && !dockCollapsed
+    val trayAnchor = remember(settings.folioTray) {
+        runCatching { DockAnchor.read(JSONObject(settings.folioTray ?: "")) }.getOrNull()
+    }
+    val splitPalette = noteLayout == NoteLayout.SPLIT
+    val customOptionsDock = remember(settings.optionsAnchor) {
+        runCatching { DockAnchor.read(JSONObject(settings.optionsAnchor ?: "")) }.getOrNull()
+    }
+    val framed = edgeTheme
+    val outerGap = if (framed) 0.dp else 6.dp
     val chrome = when {
-        viewOnly -> ChromeDp(top = BarSpan)
+        focMin -> ChromeDp()
+        studioSide -> studioRailWidth(settings.noteDesign.studioSize).let {
+            if (position == ToolbarPosition.LEFT) ChromeDp(left = it) else ChromeDp(right = it)
+        }
+        viewOnly || dockCollapsed -> ChromeDp(top = BarSpan)
         position == ToolbarPosition.TOP -> ChromeDp(top = BarSpan)
         position == ToolbarPosition.BOTTOM -> ChromeDp(top = BarSpan, bottom = BarSpan)
         position == ToolbarPosition.LEFT -> ChromeDp(left = BarSpan, top = BarSpan)
         else -> ChromeDp(top = BarSpan, right = BarSpan)
     }.let { c ->
         // Only the bars along the screen edges this pane touches.
-        ChromeDp(c.left.takeIf { area.atLeft } ?: 0.dp, c.top.takeIf { area.atTop } ?: 0.dp, c.right.takeIf { area.atRight } ?: 0.dp, c.bottom.takeIf { area.atBottom } ?: 0.dp)
+        ChromeDp(c.left.takeIf { area.atLeft } ?: 0.dp, c.top.takeIf { area.atTop && !hideTop } ?: 0.dp, c.right.takeIf { area.atRight } ?: 0.dp, c.bottom.takeIf { area.atBottom } ?: 0.dp)
     }
     LaunchedEffect(surface, chrome) {
         with(density) { surface.setChromeInsets(chrome.left.toPx(), chrome.top.toPx(), chrome.right.toPx(), chrome.bottom.toPx()) }
     }
     // Around the pages: the same colour as the library's background.
     val deskColor = MaterialTheme.colorScheme.surfaceContainerLow.toArgb()
-    LaunchedEffect(surface, darkUi, deskColor, nightMode) {
+    val lightDesk = LocalLight.current?.everywhere == true
+    val customDesk = LocalStyle.current.backgroundColor
+    LaunchedEffect(surface, darkUi, deskColor, nightMode, lightDesk, customDesk) {
         (surface as? PagedCanvasView)?.apply {
             // A light desk around dark pages would glare, so night mode darkens it in light app mode too.
             darkDesk = darkUi || nightMode
-            deskArgb = if (nightMode && !darkUi) NightMode.DESK else deskColor
+            deskArgb = if (lightDesk) android.graphics.Color.TRANSPARENT else if (customDesk != null) customDesk else if (darkUi) android.graphics.Color.BLACK else if (nightMode) NightMode.DESK else deskColor
+            setBackgroundColor(if (lightDesk) android.graphics.Color.TRANSPARENT else if (customDesk != null) customDesk else if (darkUi || nightMode) android.graphics.Color.BLACK else deskColor)
         }
     }
     LaunchedEffect(surface, notesHidden) { surface.notesHidden = notesHidden }
@@ -1404,10 +1478,21 @@ fun EditorScreen(
         .let { now -> favouritePens.firstOrNull { now == it.copy(colorArgb = Color(it.colorArgb).inPalette(light, dark, palette).toArgb()) } ?: now }
     /** The toolbar's state with [shown] as the tool: the one in use, or the one the pen hovers over. */
     fun toolbarStateFor(shown: Tool, rulerBar: Boolean) = ToolbarState(
-        tool = shown, onTool = { tool = it }, penErasing = penErasing,
+        tool = shown, onTool = {
+            tool = it
+            if (folio) {
+                tools.rulerBar = false
+                optionsOpen = it != Tool.PEN && it != Tool.HIGHLIGHTER
+            }
+            if (studio) {
+                tools.rulerBar = false
+                optionsOpen = it == Tool.PEN || it == Tool.HIGHLIGHTER
+            }
+        }, penErasing = penErasing,
         color = colors.getValue(colorKindOf(shown)), onColor = { colors = colors + (colorKindOf(shown) to it) }, palette = palette, paletteId = paletteId,
         widths = widths, onWidths = { kind, p -> widths = widths + (kind to p) },
         penType = penType, onPenType = { penType = it }, penColor = { colors.getValue(it.kind) },
+        highlighterColor = colors.getValue(WidthKind.HIGHLIGHTER),
         nibAngle = nibAngle, onNibAngle = { nibAngle = it },
         favouritePens = favouritePens, onFavouritePens = { favouritePens = it },
         onFavouritePen = { pen ->
@@ -1468,6 +1553,10 @@ fun EditorScreen(
         },
         onSticky = { s -> sticky = s; stickyEditing = stickyEditing?.let { it.copy(element = s.applyTo(it.element)) } },
         onTextColor = { c -> textColor = c; textEditing = textEditing?.let { it.copy(element = it.element.copy(colorArgb = c.toArgb())) } },
+        onCollapse = {
+            toolHover.close()
+            dockCollapsed = it
+        },
         optionsOpen = optionsOpen, onToggleOptions = { optionsOpen = !optionsOpen },
         canPaste = selectionTick.let { !InkClipboard.isEmpty() },
         onPaste = surface::paste,
@@ -1486,7 +1575,10 @@ fun EditorScreen(
     )
     val toolbarState = toolbarStateFor(tool, rulerBar)
     val hoverTool = toolHover.takeIf { settings.hoverTools }
-    val barShown = optionsOpen || toolHover.shown != null
+    val inkCard = noteLayout.cardForInk && !(ruler.on && rulerBar) && (tool == Tool.PEN || tool == Tool.HIGHLIGHTER)
+    val barShown = !dockCollapsed && !focMin && if (inkCard) {
+        toolHover.shown?.let { it != tool } == true
+    } else optionsOpen || toolHover.shown != null
     val optionsBar: @Composable (Boolean) -> Unit = { vertical ->
         val peeked = toolHover.shown
         Box(
@@ -1501,11 +1593,22 @@ fun EditorScreen(
     pageConfirm?.let { PageConfirmDialog(surface, it) { pageConfirm = null } }
     // Narrow screens (portrait): the clusters fold into a panel button each, so they and the
     // toolbar fit in one row.
-    val compactClusters = LocalConfiguration.current.screenWidthDp < 1100
+    val compactClusters = LocalConfiguration.current.screenWidthDp < 1100 ||
+        (!viewOnly && noteLayout != NoteLayout.CLASSIC)
     val rightCluster: @Composable () -> Unit = {
       FocusScope { focus ->
        Box {
         RightCluster(
+            onFocMin = { app.settings.setFocMin(true) },
+            onFolioAdd = if (folio && surface is PagedCanvasView) ({
+                commitTyping()
+                val index = surface.currentPageIndex() + 1
+                surface.insertPage(index)
+                surface.goToPage(index)
+            }) else null,
+            onFolioFit = if (folio) ({ surface.zoomToFitPage() }) else null,
+            zoomLocked = zoomLocked,
+            onToggleZoomLock = { zoomLocked = !zoomLocked; scrollTick++; saveView() },
             viewOnly = viewOnly,
             onViewOnly = {
                 viewOnlyOn = it
@@ -1518,7 +1621,7 @@ fun EditorScreen(
                 app.library.setNightMode(notebookId, it)
             },
             onExport = { showExport = true },
-            pageActions = { close -> PageActions(surface, viewportTick, close, onTemplate = { showTemplateEditor = true }, onSaveTemplate = { commitTyping(); templatePageId = it }, onConfirm = { commitTyping(); pageConfirm = it }) },
+            pageActions = { close -> PageActions(surface, viewportTick, close, onCover = { commitTyping(); showCover = true }, onTemplate = { showTemplateEditor = true }, onSaveTemplate = { commitTyping(); templatePageId = it }, onConfirm = { commitTyping(); pageConfirm = it }) },
             compact = compactClusters,
             record = RecordButtonUi(recordingNow, recordings.open) { commitTyping(); recordings.open = !recordings.open },
             tasksOpen = tasksPanel,
@@ -1576,6 +1679,7 @@ fun EditorScreen(
                 viewOnly -> { say("Turn off View only first"); Spotlight.light(Spot.VIEW_ONLY) }
                 place.tool in settings.hiddenTools -> { say("${place.tool.label} is hidden from the toolbar. Switch it on here"); FeatureJump.setting = "notebooks_tools" }
                 else -> {
+                    dockCollapsed = false
                     place.tool.canvasTool()?.let { tool = it; optionsOpen = true; rulerBar = false }
                     Spotlight.light(place.tool)
                 }
@@ -1626,7 +1730,9 @@ fun EditorScreen(
               .then(if (active && !pane.single) Modifier.border(1.5.dp, Oi.colors.primary.copy(alpha = 0.55f)) else Modifier),
       ) {
         if (!loaded) {
-            CircularProgressIndicator(Modifier.align(Alignment.Center))
+            Box(Modifier.fillMaxSize().background(Oi.colors.bg), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator(color = Oi.colors.primary)
+            }
         }
 
         // Actions for the selection, floating next to it.
@@ -1684,7 +1790,7 @@ fun EditorScreen(
             })
         }
         // Side panels start under the clusters (and the settings bar), where those reach over this pane.
-        val panelTop = if (!area.atTop) 6.dp else BarSpan + if (position == ToolbarPosition.TOP && optionsOpen && !viewOnly) BarSpan else 6.dp
+        val panelTop = if (!area.atTop) 6.dp else BarSpan + if (position == ToolbarPosition.TOP && barShown && !viewOnly) BarSpan else 6.dp
         if (tasksPanel && !searching) {
             EditorTasksPanel(
                 notebookId = notebookId,
@@ -1796,7 +1902,7 @@ fun EditorScreen(
                 onClose = ::close,
                 // Under the top-right cluster (below the settings bar when that is open); left of a toolbar on the right edge.
                 modifier = Modifier.align(Alignment.TopEnd)
-                    .padding(top = if (!area.atTop) 12.dp else if (position == ToolbarPosition.TOP && optionsOpen && !viewOnly) 124.dp else 72.dp, end = if (position == ToolbarPosition.RIGHT && !viewOnly) 110.dp else 12.dp),
+                    .padding(top = if (!area.atTop) 12.dp else if (position == ToolbarPosition.TOP && barShown && !viewOnly) 124.dp else 72.dp, end = if (position == ToolbarPosition.RIGHT && !viewOnly) 110.dp else 12.dp),
             ) }
         }
         // Actions for text selected with a long press.
@@ -1829,17 +1935,24 @@ fun EditorScreen(
         }
 
         // "3 / 12 | 248%" in a corner the toolbar doesn't use; shown for 5 s after scrolling.
-        if (loaded) {
+        if (loaded && !focMin) {
             val corner = when {
+                framed && (viewOnly || dockCollapsed || position == ToolbarPosition.TOP) -> Alignment.BottomEnd
                 viewOnly -> Alignment.BottomStart
                 position == ToolbarPosition.BOTTOM -> Alignment.TopEnd
                 position == ToolbarPosition.LEFT -> Alignment.BottomEnd
                 else -> Alignment.BottomStart
             }
             // At the top-right it sits below the right-hand cluster.
-            val chipPadding = if (corner == Alignment.TopEnd) Modifier.padding(top = BarSpan + 6.dp, end = 12.dp) else Modifier.padding(12.dp)
+            val cornerFrame = framed && corner == Alignment.BottomEnd
+            val chipFrame = if (!framed) null else when (corner) {
+                Alignment.TopEnd -> FrameEdge.Right
+                Alignment.BottomStart -> FrameEdge.BottomLeft
+                else -> FrameEdge.BottomRight
+            }
+            val chipPadding = if (framed) Modifier.padding(top = if (corner == Alignment.TopEnd) BarSpan else 0.dp) else if (corner == Alignment.TopEnd) Modifier.padding(top = BarSpan + 6.dp, end = 12.dp) else Modifier.padding(12.dp)
             AnimatedVisibility(
-                visible = chipVisible || chipMenuOpen,
+                visible = chipVisible || chipMenuOpen || (cornerFrame && !compactClusters && (viewOnly || dockCollapsed || position == ToolbarPosition.TOP)),
                 enter = fadeIn(),
                 exit = fadeOut(),
                 modifier = Modifier.align(corner).then(chipPadding),
@@ -1848,6 +1961,7 @@ fun EditorScreen(
                 (viewportTick + marksTick).let {
                     val page = paged?.currentPageIndex()
                     ViewportChip(
+                        attachment = chipFrame,
                         pageIndex = page,
                         pageCount = paged?.pageCount() ?: 0,
                         zoomPercent = surface.zoomPercent(),
@@ -1867,14 +1981,14 @@ fun EditorScreen(
 
         // The fast-scroll handle, clear of the bars, the page/zoom chip and what sits above it.
         val paged = surface as? PagedCanvasView
-        if (loaded && settings.fastScroll && paged != null && !cropping) {
-            val left = settings.fastScrollOnLeft
+        if (loaded && !focMin && settings.fastScroll && paged != null && !cropping) {
+            val left = if (folio) (trayAnchor?.x ?: 1f) > .5f else settings.fastScrollOnLeft
             val chipLeft = viewOnly || position == ToolbarPosition.TOP || position == ToolbarPosition.RIGHT
             val chipTop = !viewOnly && position == ToolbarPosition.BOTTOM
             // The tool's settings bar is in the middle: in the way on narrow screens and beside the middle.
-            val options = if (optionsOpen && !viewOnly && (compactClusters || !(if (left) area.atLeft else area.atRight))) BarSpan else 0.dp
+            val options = if (barShown && !viewOnly && (compactClusters || !(if (left) area.atLeft else area.atRight))) BarSpan else 0.dp
             // With the toolbar on the handle's own side, that bar stands next to it.
-            val beside = if (optionsOpen && !viewOnly && (if (left) position == ToolbarPosition.LEFT && area.atLeft else position == ToolbarPosition.RIGHT && area.atRight)) BarSpan + 6.dp else 0.dp
+            val beside = if (barShown && !viewOnly && (if (left) position == ToolbarPosition.LEFT && area.atLeft else position == ToolbarPosition.RIGHT && area.atRight)) BarSpan + 6.dp else 0.dp
             FastScrollHandle(
                 paged, scrollTick, { viewportTick }, left,
                 onStart = { flyStart(paged) }, onEnd = { flyEnd(paged) },
@@ -1898,7 +2012,7 @@ fun EditorScreen(
             Modifier.align(Alignment.BottomCenter).padding(
                 start = 12.dp, end = 12.dp,
                 bottom = when {
-                    position == ToolbarPosition.BOTTOM && !viewOnly -> BarSpan * (if (optionsOpen) 2 else 1) + 14.dp
+                    position == ToolbarPosition.BOTTOM && !viewOnly -> BarSpan * (if (barShown) 2 else 1) + 14.dp
                     compactClusters -> 60.dp
                     else -> 12.dp
                 },
@@ -2050,50 +2164,159 @@ fun EditorScreen(
 
       // The bars: over the whole screen, from the notebook in use.
       if (active) {
-        val edge = Modifier.padding(6.dp)
-        if (viewOnly || position != ToolbarPosition.TOP) {
+        val batteryPreset = settings.showPenBattery && !focMin && settings.penBatteryDock == null
+        val batterySide = batteryPreset && settings.penBatteryAlignment != PenBatteryAlignment.CENTER
+        val batteryBottom = settings.penBatteryBottom
+        // Reserve vertical room on the occupied side instead of pushing the badge into the page.
+        fun batterySpace(left: Boolean, bottom: Boolean) =
+            if (batterySide && bottom == batteryBottom && left == (settings.penBatteryAlignment == PenBatteryAlignment.LEFT)) 48.dp else 0.dp
+        if (settings.showPenBattery && !focMin) {
+            val bottom = settings.penBatteryBottom
+            val centered = settings.penBatteryAlignment == PenBatteryAlignment.CENTER
+            val docked = !viewOnly && !dockCollapsed
+            val topTools = docked && position == ToolbarPosition.TOP && !hideTop
+            val clearCenter = centered && !hideTop && !topTools && LocalConfiguration.current.screenWidthDp >= 760
+            val inset = when {
+                bottom -> if (centered && docked && position == ToolbarPosition.BOTTOM) BarSpan else 0.dp
+                clearCenter || studioSide && !hideTop -> 0.dp
+                hideTop && !centered -> 0.dp
+                else -> BarSpan
+            }
+            val margin = if (framed) 0.dp else 4.dp
+            val rail = if (studioSide) studioRailWidth(settings.noteDesign.studioSize) else 0.dp
+            PenBatteryIndicator(settings, app.settings, inset + if (framed) 0.dp else 8.dp,
+                margin + if (position == ToolbarPosition.LEFT) rail else 0.dp,
+                margin + if (position == ToolbarPosition.RIGHT) rail else 0.dp)
+        }
+        val edge = Modifier.padding(outerGap)
+        if (!studioSide && !hideTop && !focMin && (viewOnly || dockCollapsed || position != ToolbarPosition.TOP)) {
             Box(Modifier.align(Alignment.TopStart).then(edge)) { sideCluster() }
             Box(Modifier.align(Alignment.TopEnd).then(edge)) { rightCluster() }
         }
-        if (!viewOnly) {
+        if (studioSide) {
+            StudioRail(toolbarState, visibleTools, position == ToolbarPosition.LEFT, settings.barsPinned,
+                app.settings::setToolbarPosition, sideCluster, rightCluster)
+        } else if (!viewOnly && (dockCollapsed || focMin)) {
+            var focusOptions by remember(focMin, tool) { mutableStateOf(false) }
+            FloatingPenBar(
+                toolbarState, visibleTools, position, tools.floatingDock,
+                penAnchor = tools.penDock, penOpen = if (focMin) focusOptions else tools.penDockOpen,
+                exitFocus = if (focMin) exitFocus else null, pinned = settings.barsPinned,
+                onPenChange = { anchor, open ->
+                    tools.penDock = anchor
+                    if (focMin) focusOptions = open else tools.penDockOpen = open
+                },
+                modifier = Modifier.fillMaxSize().padding(top = if (focMin || hideTop) outerGap else BarSpan + outerGap, bottom = outerGap, start = outerGap, end = outerGap),
+                onDrop = { tools.floatingDock = it },
+            )
+        } else if (!viewOnly) {
+            var target by remember(settings.barsPinned) { mutableStateOf<ToolbarPosition?>(null) }
+            val grip: (@Composable () -> Unit)? = if (settings.barsPinned) null else {
+                { DockGrip({ target = it }, app.settings::setToolbarPosition) }
+            }
             when (position) {
                 // The tool-settings bar opens next to the toolbar, on the side facing the page.
-                ToolbarPosition.TOP -> TopBars(
+                ToolbarPosition.TOP -> if (!hideTop) TopBars(
                     modifier = Modifier.fillMaxWidth().then(edge),
                     side = sideCluster,
-                    toolbar = { Toolbar(toolbarState, visibleTools, false, Sym.ExpandMore, Sym.ExpandLess, hoverTool) },
-                    options = { if (barShown) optionsBar(false) },
+                    toolbar = { Toolbar(toolbarState, visibleTools, false, Sym.ExpandMore, Sym.ExpandLess, hoverTool, grip) },
                     right = rightCluster,
                 )
                 ToolbarPosition.BOTTOM -> Column(
                     Modifier.align(Alignment.BottomCenter).then(edge),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    if (barShown) { optionsBar(false); Spacer(Modifier.height(6.dp)) }
-                    Toolbar(toolbarState, visibleTools, false, Sym.ExpandLess, Sym.ExpandMore, hoverTool)
+                    Toolbar(toolbarState, visibleTools, false, Sym.ExpandLess, Sym.ExpandMore, hoverTool, grip)
                 }
                 ToolbarPosition.LEFT -> Box(
-                    Modifier.fillMaxSize().padding(start = 6.dp, top = BarSpan + 6.dp, bottom = 6.dp),
+                    Modifier.fillMaxSize().padding(start = outerGap, top = BarSpan + outerGap + batterySpace(true, false), bottom = outerGap + batterySpace(true, true)),
                     contentAlignment = Alignment.CenterStart,
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Toolbar(toolbarState, visibleTools, true, Sym.ChevronRight, Sym.ChevronLeft, hoverTool)
-                        if (barShown) { Spacer(Modifier.width(6.dp)); optionsBar(true) }
+                        Toolbar(toolbarState, visibleTools, true, Sym.ChevronRight, Sym.ChevronLeft, hoverTool, grip)
                     }
                 }
                 ToolbarPosition.RIGHT -> Box(
-                    Modifier.fillMaxSize().padding(end = 6.dp, top = BarSpan + 6.dp, bottom = 6.dp),
+                    Modifier.fillMaxSize().padding(end = outerGap, top = BarSpan + outerGap + batterySpace(false, false), bottom = outerGap + batterySpace(false, true)),
                     contentAlignment = Alignment.CenterEnd,
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        if (barShown) { optionsBar(true); Spacer(Modifier.width(6.dp)) }
-                        Toolbar(toolbarState, visibleTools, true, Sym.ChevronLeft, Sym.ChevronRight, hoverTool)
+                        Toolbar(toolbarState, visibleTools, true, Sym.ChevronLeft, Sym.ChevronRight, hoverTool, grip)
                     }
                 }
             }
+            val indicator = when (target) {
+                ToolbarPosition.TOP -> Modifier.align(Alignment.TopCenter).width(160.dp).height(5.dp)
+                ToolbarPosition.BOTTOM -> Modifier.align(Alignment.BottomCenter).width(160.dp).height(5.dp)
+                ToolbarPosition.LEFT -> Modifier.align(Alignment.CenterStart).height(160.dp).width(5.dp)
+                ToolbarPosition.RIGHT -> Modifier.align(Alignment.CenterEnd).height(160.dp).width(5.dp)
+                null -> null
+            }
+            if (indicator != null) Spacer(indicator.background(Oi.colors.primary))
+            if (folio && visibleTools.any { it.inTray() }) {
+                val trayLeft = (trayAnchor?.x ?: 1f) < .5f
+                val trayMargin = if (framed) 0.dp else 8.dp
+                val trayGap = if (framed) BarSpan else BarSpan + 12.dp
+                FolioTray(toolbarState, visibleTools, trayAnchor, settings.barsPinned,
+                    Modifier.fillMaxSize().padding(
+                        start = if (position == ToolbarPosition.LEFT) trayGap else trayMargin,
+                        end = if (position == ToolbarPosition.RIGHT) trayGap else trayMargin,
+                        top = trayGap + batterySpace(trayLeft, false),
+                        bottom = (if (position == ToolbarPosition.BOTTOM) trayGap else trayMargin) + batterySpace(trayLeft, true)),
+                    onDrop = { app.settings.saveFolioTray(it.toJson().toString()) },
+                    onTrayInk = { mode, ink ->
+                        toolbarState.onTool(mode)
+                        colors = colors + (colorKindOf(mode) to ink)
+                    })
+            }
+        }
+        if (!viewOnly && barShown) {
+                val initial = if (splitPalette) DockAnchor(if (position == ToolbarPosition.LEFT) 1f else 0f, .5f, true)
+                    else when (position) {
+                    ToolbarPosition.TOP -> DockAnchor(0.5f, 0f, false)
+                    ToolbarPosition.BOTTOM -> DockAnchor(0.5f, 1f, false)
+                    ToolbarPosition.LEFT -> DockAnchor(0f, 0.5f, true)
+                    ToolbarPosition.RIGHT -> DockAnchor(1f, 0.5f, true)
+                }
+                val gap = if (framed && studioSide) studioRailWidth(settings.noteDesign.studioSize) else BarSpan + outerGap
+                val optionsLeft = (customOptionsDock ?: initial).x < .5f
+                val reserveTop = if (framed && batteryPreset && !batterySide && !batteryBottom && position == ToolbarPosition.TOP) 44.dp else 0.dp
+                val bounds = Modifier.fillMaxSize().then(edge).padding(
+                        top = (if (studioSide) (if (framed) 0.dp else 8.dp) else gap) + reserveTop + batterySpace(optionsLeft, false),
+                        bottom = (if (position == ToolbarPosition.BOTTOM) gap else 0.dp) + batterySpace(optionsLeft, true),
+                        start = if (position == ToolbarPosition.LEFT) gap else 0.dp,
+                        end = if (position == ToolbarPosition.RIGHT) gap else 0.dp,
+                    )
+                if (studio && toolHover.shown == null && (tool == Tool.PEN || tool == Tool.HIGHLIGHTER) && !(ruler.on && rulerBar)) {
+                    val home = customOptionsDock ?: if (studioSide) initial.copy(y = 0f) else initial
+                    MovableSurface(bounds, home, "Move Studio panel", {
+                        app.settings.setOptionsAnchor(noteLayout, it.toJson().toString())
+                    }, settings.barsPinned) { offset, handle, frame ->
+                        StudioCard(toolbarState, visibleTools, offset, handle, frame)
+                    }
+                } else MovableBar(
+                    bounds,
+                    if (noteLayout == NoteLayout.CLASSIC) tools.optionsDock ?: initial
+                    else customOptionsDock ?: initial, "Move tool settings",
+                    onDrop = {
+                        if (noteLayout == NoteLayout.CLASSIC) tools.optionsDock = it
+                        else app.settings.setOptionsAnchor(noteLayout, it.toJson().toString())
+                    }, pinned = settings.barsPinned,
+                    controls = optionsBar,
+                )
+            }
+        if (hideTop) {
+            OiIconButton(Sym.ExpandMore, "Show top bar", {
+                app.settings.setNoteDesign(settings.noteDesign.copy(hideTopBar = false))
+            }, Modifier.align(Alignment.TopCenter).then(if (framed) Modifier.frameSurface(FrameEdge.Top) else Modifier.padding(top = 4.dp)),
+                size = 36.dp, background = if (framed) Color.Transparent else Oi.colors.field)
         }
       }
 
+        if (showCover) app.library.state.value.notebook(notebookId)?.let { notebook ->
+            NotebookCoverDialog(notebook, onDismiss = { showCover = false },
+                pages = (surface as? PagedCanvasView)?.takeIf { !viewOnly && notebook.notesOf == null })
+        }
         if (showPageManager) {
             (surface as? PagedCanvasView)?.let {
                 PageManagerPanel(it, onClose = { showPageManager = false }, onOpenPlace = { page, y -> goWithWayBack(it, page, y) }, onSaveTemplate = { id -> templatePageId = id }, onExportPages = { ids -> ids.forEach(it::keepPage); exportPageIds = ids })
@@ -2149,11 +2372,9 @@ private fun TopBars(
     modifier: Modifier,
     side: @Composable () -> Unit,
     toolbar: @Composable () -> Unit,
-    /** The tool's settings under the toolbar. Wider or narrower, it never moves the toolbar. */
-    options: @Composable () -> Unit,
     right: @Composable () -> Unit,
 ) {
-    Layout(contents = listOf(side, toolbar, options, right), modifier = modifier) { (sideM, barM, optionsM, rightM), constraints ->
+    Layout(contents = listOf(side, toolbar, right), modifier = modifier) { (sideM, barM, rightM), constraints ->
         val loose = constraints.copy(minWidth = 0, minHeight = 0)
         val sideP = sideM.first().measure(loose)
         val rightP = rightM.first().measure(loose)
@@ -2163,15 +2384,9 @@ private fun TopBars(
         val minX = sideP.width + gap
         val maxX = constraints.maxWidth - rightP.width - gap - barP.width
         val barX = ((constraints.maxWidth - barP.width) / 2).coerceAtMost(maxX).coerceAtLeast(minX)
-        val optionsP = optionsM.firstOrNull()?.measure(loose.copy(maxWidth = free))
-        val optionsY = barP.height + 6.dp.roundToPx()
-        layout(constraints.maxWidth, maxOf(sideP.height, optionsP?.let { optionsY + it.height } ?: barP.height, rightP.height)) {
+        layout(constraints.maxWidth, maxOf(sideP.height, barP.height, rightP.height)) {
             sideP.place(0, 0)
             barP.place(barX, 0)
-            optionsP?.let {
-                val last = constraints.maxWidth - rightP.width - gap - it.width
-                it.place((barX + (barP.width - it.width) / 2).coerceAtMost(last).coerceAtLeast(minX), optionsY)
-            }
             rightP.place(constraints.maxWidth - rightP.width, 0)
         }
     }

@@ -135,14 +135,14 @@ class InfiniteCanvasView(context: Context) : InkSurfaceView(context) {
         clearSelection()
         val changes = ChangeSet()
         for (e in elements) {
-            val to = regionForNewStroke(e.cx, e.cy) ?: continue
+            val to = regionForNewStroke(e.cx, e.cy)
             val placed = e.placed(e.cx - to.originX, e.cy - to.originY, e.width, e.height, e.rotation)
             to.elements.add(placed)
             changes.addElement(to.key, placed)
         }
         for (s in strokes) {
             if (!SelectionMath.bounds(s, 0f, 0f, r)) continue
-            val to = regionForNewStroke(r.centerX(), r.centerY()) ?: continue
+            val to = regionForNewStroke(r.centerX(), r.centerY())
             val placed = SelectionMath.transformed(s, 0f, 0f, android.graphics.Matrix(), 1f, to.originX, to.originY) ?: continue
             to.strokes.add(placed)
             changes.add(to.key, placed)

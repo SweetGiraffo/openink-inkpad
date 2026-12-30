@@ -107,6 +107,15 @@ fun SettingsPanel(
 
             PanelSection("Toolbar")
             PanelCard {
+                Column { NoteStyleControls(settings.noteDesign, repo::setNoteDesign) }
+                CardDivider()
+                PanelSwitchRow("FocMin", FocMinHint, settings.focMin, repo::setFocMin)
+                CardDivider()
+                PanelSwitchRow("Pen battery", PenBatteryHint, settings.showPenBattery, repo::setShowPenBattery)
+                if (settings.showPenBattery) PenBatteryControls(settings, repo)
+                CardDivider()
+                PanelSwitchRow("Pin floating bars", PinBarsHint, settings.barsPinned, repo::setBarsPinned)
+                CardDivider()
                 Row(
                     Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -366,12 +375,12 @@ internal fun PanelSwitch(checked: Boolean, onChange: (Boolean) -> Unit, enabled:
             .size(width = 44.dp, height = 26.dp)
             .graphicsLayer { alpha = if (enabled) 1f else 0.45f }
             .clip(shape)
-            .background(if (checked) c.primary else c.field)
+            .background(if (checked) c.button else c.field)
             .then(if (checked) Modifier else Modifier.border(1.5.dp, c.outline, shape))
             .clickable(enabled = enabled, role = Role.Switch) { onChange(!checked) },
         contentAlignment = if (checked) Alignment.CenterEnd else Alignment.CenterStart,
     ) {
-        if (checked) Box(Modifier.padding(end = 3.dp).size(20.dp).clip(CircleShape).background(c.onPrimary))
+        if (checked) Box(Modifier.padding(end = 3.dp).size(20.dp).clip(CircleShape).background(c.onButton))
         else Box(Modifier.padding(start = 4.dp).size(18.dp).clip(CircleShape).background(c.textMuted))
     }
 }
@@ -450,7 +459,7 @@ private fun PositionPill(current: ToolbarPosition, onPick: (ToolbarPosition) -> 
         }
         OiMenu(expanded = open, onDismiss = { open = false }) {
             OiMenuLabel("Toolbar position")
-            ToolbarPosition.entries.forEach { p ->
+            LocalNoteDesign.current.layout.positions.forEach { p ->
                 val sym = when (p) {
                     ToolbarPosition.TOP -> Sym.ArrowUpward
                     ToolbarPosition.BOTTOM -> Sym.ArrowDownward

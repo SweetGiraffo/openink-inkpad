@@ -248,7 +248,7 @@ class NotesFolderManager(private val app: OpeninkApp, private val scope: Corouti
         }
         val tree = Uri.parse(st.tree)
         if (app.contentResolver.persistedUriPermissions.none { it.uri == tree && it.isWritePermission }) {
-            failed("Openink can't open this folder any more. Choose it again.", pickAgain = true)
+            failed("Inkpad can't open this folder any more. Choose it again.", pickAgain = true)
             return true
         }
         _status.value = statusOf(st, running = true)
@@ -265,11 +265,11 @@ class NotesFolderManager(private val app: OpeninkApp, private val scope: Corouti
             failed("Another tablet (${e.name}) saves its notes here now. Choose another folder for this one.", pickAgain = true)
             true
         } catch (e: NewerFormat) {
-            failed("A newer version of Openink saved this folder. Update Openink on this tablet.", pickAgain = false)
+            failed("A newer version of Inkpad saved this folder. Update Inkpad on this tablet.", pickAgain = false)
             true
         } catch (e: IOException) {
             Log.w("OpeninkFolder", "Saving to the notes folder failed", e)
-            failed("Couldn't save: ${e.message ?: "the folder can't be reached"}. Openink will try again.", pickAgain = false)
+            failed("Couldn't save: ${e.message ?: "the folder can't be reached"}. Inkpad will try again.", pickAgain = false)
             false
         } catch (e: Exception) {
             Log.e("OpeninkFolder", "Saving to the notes folder failed", e)

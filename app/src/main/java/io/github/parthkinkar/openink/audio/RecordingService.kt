@@ -16,7 +16,7 @@ import io.github.parthkinkar.openink.OpeninkApp
 import io.github.parthkinkar.openink.R
 
 /**
- * Keeps a recording going when the user leaves Openink or the screen goes off. Android requires a
+ * Keeps a recording going when the user leaves Inkpad or the screen goes off. Android requires a
  * notification for that; it shows how long it has been recording and has a Stop button.
  */
 class RecordingService : Service() {

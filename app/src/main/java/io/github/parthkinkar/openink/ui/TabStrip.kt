@@ -5,7 +5,6 @@ import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.scrollBy
@@ -13,11 +12,9 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -46,6 +43,9 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalContext
+import io.github.parthkinkar.openink.OpeninkApp
+import org.json.JSONObject
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.onLongClick
@@ -63,7 +63,7 @@ import io.github.parthkinkar.openink.storage.SplitStates
 import kotlin.math.roundToInt
 
 /** What the switch in both Settings says. */
-internal const val TabsHint = "Every notebook you open gets a tab at the top of the screen, from two on. Switch with a tap; hold a tab for more."
+internal const val TabsHint = "Open two notebooks to show tabs. Drag the grip to move the bar. Tap a tab to switch or hold it for more options."
 
 /** A tab's "Show in library": the notebook the library shows next, in its folder. */
 object LibraryJump {
@@ -85,6 +85,7 @@ fun EditorWithTabs(
     currentId: String,
     /** Names of what's beside them, by tab ([besideNames]). */
     beside: Map<String, String>,
+    barsPinned: Boolean,
     onPick: (String) -> Unit,
     onClose: (String) -> Unit,
     onCloseOthers: (String) -> Unit,
@@ -95,9 +96,35 @@ fun EditorWithTabs(
 ) {
     // Holds the preview under a hovering pen, which hangs down over the page.
     StylusPreviewHost {
-        Column(Modifier.fillMaxSize()) {
-            if (tabs.size > 1) TabStrip(tabs, currentId, beside, onPick, onClose, onCloseOthers, onBeside, onShowInLibrary, onMove)
-            Box(Modifier.weight(1f).fillMaxWidth()) { editor() }
+        val settings = (LocalContext.current.applicationContext as OpeninkApp).settings
+        val folio = folioLayout
+        var anchor by remember(settings, folio) {
+            mutableStateOf(runCatching { DockAnchor.read(JSONObject(if (folio) settings.folioTabs else settings.tabPosition)) }.getOrNull()
+                ?: DockAnchor(0.5f, 0f, false))
+        }
+        val placement = if (edgeTheme) anchor.copy(vertical = false).onFrame() else anchor
+        val visible = !LocalNoteDesign.current.hideTopBar && (tabs.size > 1 || (folio && tabs.isNotEmpty()))
+        // A docked strip reserves its own row. A freely placed strip floats above the page.
+        val fade = LocalStyle.current.transparency.tabs
+        val inset = if (edgeTheme) StripHeight else StripHeight + 10.dp
+        Box(Modifier.fillMaxSize().background(Oi.colors.bg).lightWash().padding(
+            top = if (visible && placement.y == 0f) inset else 0.dp,
+            bottom = if (visible && placement.y == 1f) inset else 0.dp,
+        )) { editor() }
+        if (visible) {
+            val maxStrip = if (folio) maxWidth - (if (edgeTheme) 0.dp else 12.dp) - (if (barsPinned) 0.dp else BarButtonSize)
+                else (maxWidth * 0.86f - BarButtonSize).coerceAtLeast(180.dp)
+            MovableBar(
+                if (edgeTheme) Modifier.fillMaxSize() else Modifier.fillMaxSize().padding(horizontal = 6.dp, vertical = 5.dp),
+                placement, "Move notebook tabs",
+                pinned = barsPinned, transparency = fade,
+                onDrop = {
+                    anchor = it.copy(vertical = false)
+                    if (folio) settings.saveFolioTabs(anchor.toJson().toString()) else settings.saveTabPosition(anchor.toJson().toString())
+                },
+            ) {
+                TabStrip(tabs, currentId, beside, onPick, onClose, onCloseOthers, onBeside, onShowInLibrary, onMove, maxStrip)
+            }
         }
     }
 }
@@ -121,15 +148,16 @@ private fun TabStrip(
     onBeside: (String) -> Unit,
     onShowInLibrary: (String) -> Unit,
     onMove: (String, Int) -> Unit,
+    maxStrip: Dp,
 ) {
     val c = Oi.colors
     val density = LocalDensity.current
     val scroll = rememberScrollState()
     var adding by remember { mutableStateOf(false) }
-    BoxWithConstraints(Modifier.fillMaxWidth().height(StripHeight).background(c.sidebar)) {
+    BoxWithConstraints(Modifier.widthIn(max = maxStrip).height(StripHeight)) {
         // As wide as they fit, up to a point; many of them scroll.
         val room = maxWidth - 6.dp - StripHeight
-        val tabWidth = (room / tabs.size).coerceIn(if (beside.isEmpty()) MinTab else MinPairTab, if (beside.isEmpty()) MaxTab else MaxPairTab)
+        val tabWidth = if (folioLayout) (room / tabs.size).coerceAtLeast(if (beside.isEmpty()) 132.dp else MinPairTab) else (room / tabs.size).coerceIn(if (beside.isEmpty()) MinTab else MinPairTab, if (beside.isEmpty()) MaxTab else MaxPairTab)
         val tabPx = with(density) { tabWidth.toPx() }
         val roomPx = with(density) { room.toPx() }
         val shownPx = minOf(roomPx, tabPx * tabs.size)
@@ -140,7 +168,11 @@ private fun TabStrip(
             if (left < scroll.value) scroll.animateScrollTo(left.toInt())
             else if (left + tabPx > scroll.value + shownPx) scroll.animateScrollTo((left + tabPx - shownPx).roundToInt())
         }
-        Row(Modifier.fillMaxSize().padding(start = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier.align(Alignment.Center).width(tabWidth * tabs.size + StripHeight + 6.dp)
+                .fillMaxHeight().padding(start = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             Box(Modifier.weight(1f, fill = false).fillMaxHeight().horizontalScroll(scroll)) {
                 TabRow(tabs, currentId, beside, scroll, tabPx, shownPx, onPick, onClose, onCloseOthers, onBeside, onShowInLibrary, onMove)
             }
@@ -152,7 +184,6 @@ private fun TabStrip(
                 if (adding) NotebooksPicker(currentId, onDismiss = { adding = false }, onPick = onPick)
             }
         }
-        Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(1.dp).background(c.outline))
     }
 }
 
@@ -268,14 +299,19 @@ private fun Tab(
     onMenu: () -> Unit, onClick: () -> Unit, onClose: () -> Unit,
 ) {
     val c = Oi.colors
-    val shape = RoundedCornerShape(10.dp)
+    val shape = if (macTheme) RoundedCornerShape(8.dp) else RoundedCornerShape(50)
     val tint = if (current) c.onPrimarySoft else c.textMuted
     Row(
         Modifier.fillMaxSize().padding(horizontal = 2.dp, vertical = 4.dp)
             // The same modifiers lifted or not: another chain would end the touch that lifted it.
             .shadow(if (lifted) 8.dp else 0.dp, shape)
-            .clip(shape).background(if (current) c.primarySoft else if (lifted) c.card else Color.Transparent)
-            .border(1.dp, if (current) Color.Transparent else c.outline, shape)
+            .clip(shape).background(when {
+                current && macTheme -> c.field
+                current -> c.primarySoft
+                lifted -> c.card
+                else -> Color.Transparent
+            })
+            .then(if (zui && current) Modifier.zuiMark(shape) else Modifier)
             .semantics { selected = current; onLongClick("Menu") { onMenu(); true } }
             .clickable(role = Role.Tab, onClick = onClick)
             .then(drag)
@@ -283,7 +319,7 @@ private fun Tab(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        SymIcon(if (notebook.kind == NotebookKind.CANVAS) Sym.AllInclusive else Sym.Description, size = 16.dp, tint = tint, filled = current)
+        SymIcon(if (notebook.kind == NotebookKind.CANVAS) Sym.AllInclusive else Sym.Description, size = 16.dp, tint = if (current && macTheme) c.primary else tint, filled = current)
         @Composable
         fun Name(text: String, modifier: Modifier) = Text(
             text, style = aiText(13f, if (current) FontWeight.SemiBold else FontWeight.Medium),

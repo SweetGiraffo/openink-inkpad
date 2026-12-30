@@ -50,6 +50,7 @@ class AssetCache(val dir: File, private val onLoaded: () -> Unit = {}) : AssetSo
         override fun sizeOf(key: String, value: Bitmap) = value.allocationByteCount
     }
     private val loading = mutableSetOf<String>()
+    fun trimForBackground() = cache.trimToSize(16 * 1024 * 1024)
     private val main = Handler(Looper.getMainLooper())
 
     override fun bitmap(asset: String, pdfPage: Int): Bitmap? {

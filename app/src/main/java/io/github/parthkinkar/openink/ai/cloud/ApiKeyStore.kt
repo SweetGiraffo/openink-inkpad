@@ -14,7 +14,7 @@ import javax.crypto.spec.GCMParameterSpec
 
 /**
  * The user's cloud AI keys, encrypted with a key that lives in the Android Keystore (it can't be
- * read out of the tablet, not even by Openink). The encrypted keys are in the no-backup folder, so
+ * read out of the tablet, not even by Inkpad). The encrypted keys are in the no-backup folder, so
  * they're never in Android's backup and never synced to Drive.
  */
 class ApiKeyStore(context: Context) {

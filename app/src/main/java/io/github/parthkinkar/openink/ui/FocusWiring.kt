@@ -297,7 +297,7 @@ fun FocusScope(content: @Composable (FocusTimerUi) -> Unit) = content(rememberFo
 internal fun exactAlarmsAllowed(context: android.content.Context) = android.os.Build.VERSION.SDK_INT < 31 ||
     context.getSystemService(android.app.AlarmManager::class.java).canScheduleExactAlarms()
 
-/** Opens Android's "Alarms & reminders" switch for Openink. */
+/** Opens Android's "Alarms & reminders" switch for Inkpad. */
 internal fun openExactAlarmSettings(context: android.content.Context) {
     if (android.os.Build.VERSION.SDK_INT < 31) return
     runCatching {
@@ -329,7 +329,7 @@ private fun ExactAlarmDialog(a: FocusActions) {
     val context = LocalContext.current
     OiDialog(onDismiss = { a.askExact = false }, width = 420.dp, gap = 14.dp) {
         DlgTitle("End on time?", Sym.Alarm)
-        DlgText("While Openink is closed, Android lets it ring at the exact end of a phase only if \"Alarms & reminders\" is allowed for it. Without it, the end can come a few minutes late. You can change this later in Settings → Focus.")
+        DlgText("While Inkpad is closed, Android lets it ring at the exact end of a phase only if \"Alarms & reminders\" is allowed for it. Without it, the end can come a few minutes late. You can change this later in Settings → Focus.")
         DlgActions {
             DlgButton("Not now", { a.askExact = false }, DlgKind.Quiet)
             DlgButton("Allow", { a.askExact = false; openExactAlarmSettings(context) }, DlgKind.Primary)
@@ -468,7 +468,7 @@ fun FocusSettingsWired() {
     val log by app.focus.log.collectAsState()
     val today = log.days[FocusManager.dayOf(FocusManager.now())] ?: (0 to 0)
     fun set(f: (FocusSettings) -> FocusSettings) = app.focus.updateSettings(f)
-    // Without "Alarms & reminders" the end alarm may come late while Openink is closed.
+    // Without "Alarms & reminders" the end alarm may come late while Inkpad is closed.
     val context = LocalContext.current
     var exact by remember { mutableStateOf(exactAlarmsAllowed(context)) }
     androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {
@@ -500,7 +500,7 @@ fun FocusSettingsWired() {
         SettingsGroup {
             SettingsActionPillRow(
                 title = "End on time",
-                hint = "Allow \"Alarms & reminders\" so a phase ends exactly on time while Openink is closed",
+                hint = "Allow \"Alarms & reminders\" so a phase ends exactly on time while Inkpad is closed",
                 actionLabel = "Allow",
                 onClick = { openExactAlarmSettings(context) },
             )

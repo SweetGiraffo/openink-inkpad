@@ -157,7 +157,7 @@ internal fun GraphPage(
         pan = Offset(canvasSize.width / 2f - hit.x * zoom, headerHeight + canvasSize.height * 0.14f - hit.y * zoom)
     }
 
-    Box(Modifier.fillMaxSize().background(c.bg).clipToBounds()) {
+    Box(Modifier.fillMaxSize().screenBackground().clipToBounds()) {
         // ---- Interactive Canvas -------------------------------------------------------
         if (state.availability == GraphAvailability.READY) {
             GraphCanvas(

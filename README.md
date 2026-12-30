@@ -1,13 +1,17 @@
-<img src="docs/icon.svg" alt="" width="96">
+<img src="app/src/main/res/drawable-nodpi/inkpad_launcher.png" alt="" width="96">
 
-# Openink
+# Inkpad
+
+Inkpad is maintained by simmonthedigger and is based on Openink by Parth Kinkar.
+The upstream links, licences and compatible note formats are preserved.
+For a locally signed, size-optimized APK, run `./gradlew :app:assembleCompact`.
 
 A free, open-source handwriting and note-taking app for Android tablets with a stylus.
 Low-latency pressure-sensitive ink, notebooks with pages or an infinite canvas, PDF
 annotation, and AI summaries that run on the tablet itself. No subscriptions, no account
 needed, and your notes stay on your device.
 
-[Support Openink on Ko-fi](https://ko-fi.com/whydoiexist_20)
+[Support the original Openink project on Ko-fi](https://ko-fi.com/whydoiexist_20)
 
 > **Status: version 2.0**, a redesign of the whole app. It works day to day on the developer's tablet
 > (Moto Pad 60 Pro), the only device it has been tested on. Expect rough edges, and back up anything
@@ -100,7 +104,7 @@ is about 47 MB; AI models are separate, optional downloads.
   readout. One finger moves it; two fingers turn it (clicking to 15° steps) and resize it
 - **Clipboard**: the last 20 things you copied with the lasso, in every notebook (also after a
   restart); tap one to paste it. **Press and hold** empty paper with a finger to paste there,
-  whether it's ink or objects from Openink or a picture or text copied in another app; press and
+  whether it's ink or objects from Inkpad or a picture or text copied in another app; press and
   hold a picture or sticky note to select it
 - **Tables**: tap or drag with the table tool; header row and column, border width and colour, fill.
   Tap a cell to type in it (rows grow with the text); press and hold, then drag, to pick cells and
@@ -112,7 +116,7 @@ is about 47 MB; AI models are separate, optional downloads.
   text) and tap the link button; the address is shown before your browser or mail app opens it.
   **Links inside imported PDFs** open with a quick tap of the pen or a finger: web and email links,
   and links to another place in the PDF, like a table of contents, with a button that takes you
-  back. Writing over a link still works, and a hovering pen shows where it leads. **Not a link** stops Openink from
+  back. Writing over a link still works, and a hovering pen shows where it leads. **Not a link** stops Inkpad from
   offering text that only looks like an address
 - **PDF outline**: an imported PDF's own chapters and sections, in the Pages panel. It opens at the section you're reading,
   can be searched, shows your bookmarks between the chapters, and stays in the PDFs you export
@@ -127,7 +131,7 @@ is about 47 MB; AI models are separate, optional downloads.
 - **My templates**: make your own from your settings, a picture, a PDF page or a page you wrote. Use it
   for one page, a whole notebook or new ones, and share it as a file
 - **PDF import**: open any PDF as a notebook and write on it, sharp at any zoom. Use
-  "Share → Openink" from other apps; for PowerPoint or Word files, share them as a PDF from
+  "Share → Inkpad" from other apps; for PowerPoint or Word files, share them as a PDF from
   PowerPoint, Google Slides or WPS
 - **Tabs**: every notebook you open gets a tab at the top. Switch with a tap; the one you came from is
   back at once, with its undo steps. Two notes side by side share a tab with both names. Up to 10, still
@@ -148,9 +152,9 @@ is about 47 MB; AI models are separate, optional downloads.
   page template, or plain ink on white). Imported PDF pages in those copies can be Full,
   Smaller or Smallest quality, with an estimate of the upload size for each.
   Interrupted uploads carry on where they stopped instead of starting over.
-  Openink can only see the files it created there. Works across devices; when two devices change
+  Inkpad can only see the files it created there. Works across devices; when two devices change
   the same notebook, both versions are kept
-- **Notes folder**: pick a folder on the tablet or an SD card and Openink also saves every notebook there by
+- **Notes folder**: pick a folder on the tablet or an SD card and Inkpad also saves every notebook there by
   itself, without any account, so Syncthing or a NAS app can pick it up. It holds the editable notes and,
   if you like, a PDF copy of each in the same folders as in your library. Deleted notebooks stay there
   for 30 days, and a new tablet gets everything back by picking the same folder. It's a backup: changes
@@ -256,7 +260,7 @@ is about 47 MB; AI models are separate, optional downloads.
   A notebook keeps a short panel with the writing settings and a link to all of them
 - **Updates from inside the app**: Settings → About → Check for updates. **What's new** there lists what
   changed in each version
-- **Find a feature**: search what Openink can do in everyday words ("black paper", "remove a page"),
+- **Find a feature**: search what Inkpad can do in everyday words ("black paper", "remove a page"),
   typos included, and it takes you there: it opens the panel or setting, or lights up the button. In
   the library's search, in a notebook's ⋯ menu, and in Settings. It works offline
 - **Report a bug / Suggest a feature** (Settings → About): a short form without an account, or a
@@ -269,10 +273,10 @@ which ideas are waiting. Bugs and tasks are in the [issues](../../issues).
 
 ## Privacy
 
-Openink works fully offline and doesn't need an account. It has no ads, and no analytics or tracking
+Inkpad works fully offline and doesn't need an account. It has no ads, and no analytics or tracking
 of its own.
 Google features (Drive sync, handwriting recognition) and Todoist sync are optional: off by default,
-and nothing is sent anywhere by Openink unless you turn them on. Disconnecting keeps your notes, on the device and in
+and nothing is sent anywhere by Inkpad unless you turn them on. Disconnecting keeps your notes, on the device and in
 Drive. AI models (and the list of them) come from Hugging Face only when you tap Download (or Find more models), and summaries and
 explanations are written on the tablet. Only if you add your own Claude or Gemini key and choose it is
 the text you summarise or explain sent to that company. Full details: [privacy policy](PRIVACY.md).
@@ -308,9 +312,9 @@ from the [roadmap](https://github.com/users/Parth-Kinkar/projects/5), leave a co
 
 ## Support
 
-Openink is free, without ads or subscriptions. If it helps you, you can
-[buy me a coffee on Ko-fi](https://ko-fi.com/whydoiexist_20).
+Inkpad is free, without ads or subscriptions. If it helps you, you can
+[support the original developer on Ko-fi](https://ko-fi.com/whydoiexist_20).
 
 ## Licence
 
-Openink is free software, licensed under the [GNU General Public License v3.0](LICENSE).
+Inkpad is free software, licensed under the [GNU General Public License v3.0](LICENSE).

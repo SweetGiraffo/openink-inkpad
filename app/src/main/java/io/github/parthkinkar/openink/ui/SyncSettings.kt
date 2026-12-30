@@ -84,7 +84,7 @@ fun DriveSyncCard() {
         Log.w("OpeninkSync", "Connect failed", e)
         val message = when ((e as? ApiException)?.statusCode) {
             // DEVELOPER_ERROR: the app isn't registered (package name + SHA-1) in Google Cloud.
-            10 -> "Google doesn't recognise this build of Openink yet (Google Cloud setup)."
+            10 -> "Google doesn't recognise this build of Inkpad yet (Google Cloud setup)."
             7 -> "No connection. Try again when you're online."
             else -> "Couldn't connect to Google Drive: ${e.message ?: e.javaClass.simpleName}"
         }
@@ -106,7 +106,7 @@ fun DriveSyncCard() {
         connecting = false
     }
 
-    // Google's account picker / "allow Openink to use Drive" sheet.
+    // Google's account picker / "allow Inkpad to use Drive" sheet.
     val consent = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { res ->
         if (res.resultCode != Activity.RESULT_OK) { connecting = false; return@rememberLauncherForActivityResult }
         scope.launch {
@@ -153,18 +153,18 @@ fun DriveSyncCard() {
                     Text(if (connecting) "Off · Connecting…" else "Off", style = aiText(15f, FontWeight.SemiBold), color = c.text)
                     Text(
                         if (connecting) "Waiting for Google account sheet…"
-                        else "Back up notebooks to your Google Drive with PDF copies. Optional: Openink works fully without it.",
+                        else "Back up notebooks to your Google Drive with PDF copies. Optional: Inkpad works fully without it.",
                         style = aiText(12.5f, lineHeight = 17f), color = c.textMuted, maxLines = 2,
                     )
                 }
                 val pill = RoundedCornerShape(19.dp)
                 Box(
-                    Modifier.height(38.dp).clip(pill).background(c.primary)
+                    Modifier.height(38.dp).clip(pill).background(c.button)
                         .clickable(enabled = !connecting) { retried = false; connect() }.padding(horizontal = 18.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    if (connecting) CircularProgressIndicator(Modifier.size(16.dp), color = c.onPrimary, strokeWidth = 2.dp)
-                    else Text("Connect", style = aiText(13.5f, FontWeight.SemiBold), color = c.onPrimary)
+                    if (connecting) CircularProgressIndicator(Modifier.size(16.dp), color = c.onButton, strokeWidth = 2.dp)
+                    else Text("Connect", style = aiText(13.5f, FontWeight.SemiBold), color = c.onButton)
                 }
             }
         }
@@ -291,7 +291,7 @@ fun DriveSyncCard() {
     if (confirmDisconnect) {
         AiConfirmDialog(
             "Stop syncing with Google Drive?",
-            "Your notebooks stay on this tablet, and everything already in Drive stays there. Openink's access to your Drive is withdrawn. If you connect this account again, notes you deleted on this tablet in the meantime move to Drive's bin.",
+            "Your notebooks stay on this tablet, and everything already in Drive stays there. Inkpad's access to your Drive is withdrawn. If you connect this account again, notes you deleted on this tablet in the meantime move to Drive's bin.",
             "Disconnect",
             onConfirm = {
                 confirmDisconnect = false

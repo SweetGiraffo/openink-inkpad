@@ -200,8 +200,8 @@ internal fun LanguageDialog(current: String, onDismiss: () -> Unit) {
                 }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                OiPill(onClick = onDismiss, background = c.primary, height = 44.dp, padding = PaddingValues(horizontal = 24.dp)) {
-                    Text("Done", style = OiType.Button, color = c.onPrimary)
+                OiPill(onClick = onDismiss, background = c.button, height = 44.dp, padding = PaddingValues(horizontal = 24.dp)) {
+                    Text("Done", style = OiType.Button, color = c.onButton)
                 }
             }
         }

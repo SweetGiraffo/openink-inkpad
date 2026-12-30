@@ -4,7 +4,6 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -28,6 +27,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -103,13 +104,16 @@ fun OiIconButton(
     filled: Boolean = false,
     enabled: Boolean = true,
 ) {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
     Box(
         modifier
             .hoverName(contentDescription)
+            .springScale(pressed)
             .size(size)
             .clip(CircleShape)
             .background(background)
-            .clickable(enabled = enabled, onClick = onClick),
+            .clickable(interactionSource = interaction, indication = null, enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         SymIcon(sym, size = iconSize, tint = if (enabled) tint else tint.copy(alpha = 0.4f), filled = filled, contentDescription = contentDescription)
@@ -153,18 +157,26 @@ fun OiButton(
     enabled: Boolean = true,
 ) {
     val c = Oi.colors
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
     val (bg, fg) = when (kind) {
-        OiButtonKind.Primary -> c.primary to c.onPrimary
-        OiButtonKind.Secondary -> c.field to c.text
+        OiButtonKind.Primary -> c.button to c.onButton
+        OiButtonKind.Secondary -> (if (zui) Color.Transparent else c.field) to c.text
         OiButtonKind.Text -> Color.Transparent to c.primary
-        OiButtonKind.Danger -> OiAccent.DeleteRed to Color.White
+        OiButtonKind.Danger -> (if (zui) c.danger else OiAccent.DeleteRed) to Color.White
     }
-    OiPill(
-        onClick = onClick,
-        modifier = modifier,
-        background = if (enabled) bg else if (kind == OiButtonKind.Text) bg else c.field,
-        padding = PaddingValues(start = if (sym != null) 16.dp else 22.dp, end = 22.dp),
-        enabled = enabled,
+    val shape = RoundedCornerShape(999.dp)
+    Row(
+        modifier
+            .springScale(pressed)
+            .height(if (zui) 48.dp else 46.dp)
+            .then(if (zui && kind == OiButtonKind.Secondary) Modifier.border(1.dp, c.outline, shape) else Modifier)
+            .clip(shape)
+            .background(if (enabled || kind == OiButtonKind.Text) bg else c.field)
+            .clickable(interactionSource = interaction, indication = null, enabled = enabled, onClick = onClick)
+            .padding(horizontal = if (sym != null) 18.dp else 22.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         val tint = if (enabled) fg else c.textFaint
         if (sym != null) SymIcon(sym, size = 20.dp, tint = tint)
@@ -476,8 +488,8 @@ fun OiSectionHeader(
 fun OiTick(picked: Boolean, modifier: Modifier = Modifier) {
     val c = Oi.colors
     if (picked) {
-        Box(modifier.size(26.dp).clip(CircleShape).background(c.primary), contentAlignment = Alignment.Center) {
-            SymIcon(Sym.Check, size = 18.dp, tint = c.onPrimary, contentDescription = "Selected")
+        Box(modifier.size(26.dp).clip(CircleShape).background(c.button), contentAlignment = Alignment.Center) {
+            SymIcon(Sym.Check, size = 18.dp, tint = c.onButton, contentDescription = "Selected")
         }
     } else {
         Box(
@@ -492,9 +504,9 @@ fun OiTick(picked: Boolean, modifier: Modifier = Modifier) {
 fun OiCheckbox(checked: Boolean, partial: Boolean = false) {
     val c = Oi.colors
     if (checked || partial) {
-        Box(Modifier.size(22.dp).clip(RoundedCornerShape(6.dp)).background(c.primary), contentAlignment = Alignment.Center) {
-            if (checked) SymIcon(Sym.Check, size = 18.dp, tint = c.onPrimary)
-            else Box(Modifier.size(width = 10.dp, height = 2.dp).background(c.onPrimary))
+        Box(Modifier.size(22.dp).clip(RoundedCornerShape(6.dp)).background(c.button), contentAlignment = Alignment.Center) {
+            if (checked) SymIcon(Sym.Check, size = 18.dp, tint = c.onButton)
+            else Box(Modifier.size(width = 10.dp, height = 2.dp).background(c.onButton))
         }
     } else {
         Box(Modifier.size(22.dp).clip(RoundedCornerShape(6.dp)).border(2.dp, c.textFaint, RoundedCornerShape(6.dp)))

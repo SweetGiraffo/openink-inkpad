@@ -131,9 +131,9 @@ internal fun EditorTasksPanel(
                 ) {
                     TaskTextField(text, { text = it }, "Add a task for $notebookTitle…", Modifier.weight(1f), onDone = ::add)
                     Box(
-                        Modifier.size(38.dp).clip(CircleShape).background(if (text.isNotBlank()) c.primary else c.outline).clickable(enabled = text.isNotBlank(), onClick = ::add),
+                        Modifier.size(38.dp).clip(CircleShape).background(if (text.isNotBlank()) c.button else c.outline).clickable(enabled = text.isNotBlank(), onClick = ::add),
                         contentAlignment = Alignment.Center,
-                    ) { SymIcon(Sym.Add, size = 22.dp, tint = if (text.isNotBlank()) c.onPrimary else c.textFaint, contentDescription = "Add task") }
+                    ) { SymIcon(Sym.Add, size = 22.dp, tint = if (text.isNotBlank()) c.onButton else c.textFaint, contentDescription = "Add task") }
                 }
                 if (open.isEmpty()) {
                     Text(

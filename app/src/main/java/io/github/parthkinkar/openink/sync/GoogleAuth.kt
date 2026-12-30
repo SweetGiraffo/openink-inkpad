@@ -20,7 +20,7 @@ import kotlin.coroutines.resumeWithException
 
 /**
  * Google's in-app sign-in for Drive (Google Identity Services, part of Play Services). We only ask
- * for `drive.file`: Openink can see and change only the files it created itself, nothing else in
+ * for `drive.file`: Inkpad can see and change only the files it created itself, nothing else in
  * the user's Drive. Google recognises the app by its package name + signing key (registered in
  * Google Cloud Console), so there's no secret in the app.
  */
@@ -59,7 +59,7 @@ object GoogleAuth {
         runCatching { GoogleAuthUtil.clearToken(context, token) }
     }
 
-    /** Withdraws Openink's access to the user's Drive (best effort; works offline-tolerant). */
+    /** Withdraws Inkpad's access to the user's Drive (best effort; works offline-tolerant). */
     suspend fun revoke(token: String) = withContext(Dispatchers.IO) {
         runCatching {
             val c = URL("https://oauth2.googleapis.com/revoke").openConnection() as HttpURLConnection

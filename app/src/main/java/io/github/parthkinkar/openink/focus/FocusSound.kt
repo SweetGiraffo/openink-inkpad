@@ -642,7 +642,7 @@ class FocusSoundPlayer(private val context: Context, private val onEvent: (Event
 }
 
 /**
- * Keeps Openink running while a timer with a focus sound runs (so the sound goes on with the
+ * Keeps Inkpad running while a timer with a focus sound runs (so the sound goes on with the
  * screen off). Its notification is the timer's, shown under its own id
  * ([FocusManager.SOUND_NOTIFICATION_ID]) while it runs, so there's still just one.
  */

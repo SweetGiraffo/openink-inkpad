@@ -27,7 +27,7 @@ enum class MarkKind { HIGHLIGHT, NOTE, BOOKMARK }
 /**
  * One entry of the list. [page] is 1-based, null on the infinite canvas. [text] is null while it's
  * still being read and empty when there is none. [rgb] is its colour (null for bookmarks); [at] is
- * when it was made (0 = before Openink kept that).
+ * when it was made (0 = before Inkpad kept that).
  */
 data class MarkEntry(
     val id: String,

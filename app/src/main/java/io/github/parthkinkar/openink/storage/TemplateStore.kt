@@ -327,16 +327,16 @@ class TemplateStore(private val dir: File, private val scope: CoroutineScope) {
                             val o = try {
                                 JSONObject(ByteArrayOutputStream().also { copy(zip, it, 1_000_000) }.toString("UTF-8"))
                             } catch (e: org.json.JSONException) {
-                                throw TemplateException("This isn't an Openink template.", e)
+                                throw TemplateException("This isn't an Inkpad template.", e)
                             }
-                            if (o.optInt("openinkTemplate") > FORMAT) throw TemplateException("A newer version of Openink made this template. Update Openink, then open it again.")
+                            if (o.optInt("openinkTemplate") > FORMAT) throw TemplateException("A newer version of Inkpad made this template. Update Inkpad, then open it again.")
                             found = o.optJSONObject("template")?.let(::template)
                         }
                         "background.pdf" -> { background.outputStream().use { copy(zip, it, MAX_FILE_BYTES) }; hasPdf = true }
                     }
                 }
             }
-            val t = found ?: throw TemplateException("This isn't an Openink template.")
+            val t = found ?: throw TemplateException("This isn't an Inkpad template.")
             if (t.hasBackground && !hasPdf) throw TemplateException("The template's background is missing.")
             return t
         }

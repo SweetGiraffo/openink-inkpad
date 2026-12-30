@@ -215,7 +215,7 @@ class PdfLinkFile(file: File) : Closeable {
         var v = o
         var hops = 0
         while (v is Ref && hops++ < 20) v = load(v.id)
-        return v as? Any
+        return v
     }
 
     private fun load(id: Int): Any? {

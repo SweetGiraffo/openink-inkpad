@@ -115,7 +115,7 @@ class PdfPageRenderer(dir: File, var onReady: () -> Unit) {
     class Detail(val bg: PdfBackground, val area: RectF, val pxPerPt: Float, val bitmap: Bitmap)
     /** Main thread only. */
     private var details: List<Detail> = emptyList()
-    private var detailGeneration = 0
+    @Volatile private var detailGeneration = 0
     private var lastDetailKey = ""
 
     private val paint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
@@ -194,8 +194,9 @@ class PdfPageRenderer(dir: File, var onReady: () -> Unit) {
         lastDetailKey = key
         val generation = ++detailGeneration
         worker.execute {
-            if (closed) return@execute
+            if (closed || generation != detailGeneration) return@execute
             val rendered = needed.mapNotNull { r ->
+                if (closed || generation != detailGeneration) return@execute
                 source.render(r.bg, r.pxPerPt, r.area)?.let { Detail(r.bg, RectF(r.area), r.pxPerPt, onGpu(it)) }
             }
             main.post {
@@ -204,6 +205,15 @@ class PdfPageRenderer(dir: File, var onReady: () -> Unit) {
                 onReady()
             }
         }
+    }
+
+    /** Drop replaceable pixels, leaving the source open for the next draw. */
+    fun trimForBackground() {
+        ++detailGeneration
+        lastDetailKey = ""
+        details = emptyList()
+        synchronized(wanted) { wanted.clear() }
+        base.trimToSize(24 * 1024 * 1024)
     }
 
     /** Frees the bitmaps and closes the PDF files. The renderer can't be used afterwards. */

@@ -383,8 +383,8 @@ internal fun LinkBadgePopover(
                 OiIconButton(Sym.Close, "Dismiss", onDismiss, size = 28.dp, iconSize = 16.dp)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                OiPill(onClick = { actions.onOpen(); onDismiss() }, background = c.primary, height = 34.dp, padding = PaddingValues(horizontal = 14.dp), modifier = Modifier.weight(1f)) {
-                    Text("Open", modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.Center, style = OiType.Button.copy(fontSize = 12.5.sp), color = c.onPrimary)
+                OiPill(onClick = { actions.onOpen(); onDismiss() }, background = c.button, height = 34.dp, padding = PaddingValues(horizontal = 14.dp), modifier = Modifier.weight(1f)) {
+                    Text("Open", modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.Center, style = OiType.Button.copy(fontSize = 12.5.sp), color = c.onButton)
                 }
                 if (!viewOnly) {
                     OiPill(onClick = { actions.onChange(); onDismiss() }, background = c.field, height = 34.dp, padding = PaddingValues(horizontal = 12.dp)) {

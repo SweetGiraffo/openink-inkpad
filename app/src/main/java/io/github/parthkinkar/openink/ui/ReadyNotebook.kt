@@ -44,6 +44,7 @@ class ReadyNotebook(private val context: Context) {
         if (opening == null || opening == id || !hasTab(id) || !roomy()) return false
         kept.filter { it.notebookId != opening }.forEach(::drop)
         OpenNotebooks.kept += id
+        notebook.surface.trimForBackground()
         kept += notebook
         return true
     }

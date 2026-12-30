@@ -516,6 +516,17 @@ class PagedCanvasView(context: Context) : InkSurfaceView(context) {
         addPage(at, PageState(pageLike(model, model.source), mutableListOf()))
     }
 
+    /** A cover is a normal page with an image. Inserting it uses the existing page undo stack. */
+    fun insertCover(asset: String) {
+        if (viewOnly || pages.isEmpty()) return
+        val width = Paper.WIDTH
+        val height = width * 4f / 3f
+        val style = io.github.parthkinkar.openink.model.PageStyle(customWidth = width, customHeight = height)
+        val cover = io.github.parthkinkar.openink.model.ImageElement(newId(), width / 2, height / 2, width, height, 0f, asset)
+        addPage(0, PageState(Page(newId(), style), mutableListOf(), mutableListOf(cover)))
+        goToPage(0)
+    }
+
     /** A new page that looks like [model]. */
     private fun pageLike(model: Page, source: PageSource?) =
         Page(newId(), model.style, model.pdf?.takeIf { it.templateId.isNotEmpty() }, source = source)
@@ -924,7 +935,8 @@ class PagedCanvasView(context: Context) : InkSurfaceView(context) {
         // "Page N" label.
         pullText.textAlign = Paint.Align.LEFT
         pullText.typeface = if (almost) pullSemi else pullMedium
-        pullText.textSize = (if (ready) 10.5f else 10f) * resources.displayMetrics.scaledDensity
+        pullText.textSize = android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP,
+            if (ready) 10.5f else 10f, resources.displayMetrics)
         pullText.color = when { ready -> c.onPrimarySoft; almost -> c.primary; else -> c.textFaint }
         canvas.drawText("Page $number", left + (if (ready) 14 else 12) * d, cardTop + (if (ready) 18 else 18) * d, pullText)
 
@@ -962,7 +974,8 @@ class PagedCanvasView(context: Context) : InkSurfaceView(context) {
         val label = when { ready -> "Release to add Page $number"; almost -> "Pull up to add Page $number"; else -> "Pull up to add a page" }
         pullText.textAlign = Paint.Align.CENTER
         pullText.typeface = if (ready) pullSemi else pullMedium
-        pullText.textSize = 12.5f * resources.displayMetrics.scaledDensity
+        pullText.textSize = android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP,
+            12.5f, resources.displayMetrics)
         val textW = pullText.measureText(label)
         val pillH = 34 * d
         val pillCy = minOf(cardTop + 52 * d, cardTop + cardH - 4 * d)
@@ -999,7 +1012,7 @@ class PagedCanvasView(context: Context) : InkSurfaceView(context) {
     /** Colour around the pages (the editor passes the library's background colour). */
     var deskArgb: Int? = null
         set(value) { field = value; redraw() }
-    private val deskColor get() = deskArgb ?: if (darkDesk) 0xFF3B3E45.toInt() else 0xFFE7EAEE.toInt()
+    private val deskColor get() = deskArgb ?: if (darkDesk) 0xFF000000.toInt() else 0xFFE7EAEE.toInt()
     private val pageBorder = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         color = 0x1F000000
@@ -1050,6 +1063,12 @@ class PagedCanvasView(context: Context) : InkSurfaceView(context) {
             removeCallbacks(sharpenPdf)
             postDelayed(sharpenPdf, SHARPEN_DELAY_MS)
         }
+    }
+
+    internal override fun trimForBackground() {
+        super.trimForBackground()
+        removeCallbacks(sharpenPdf)
+        pdfPages?.trimForBackground()
     }
 
     private val sharpenPdf = Runnable {

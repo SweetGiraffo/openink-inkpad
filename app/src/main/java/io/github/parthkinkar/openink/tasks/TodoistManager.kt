@@ -134,7 +134,7 @@ class TodoistManager(private val app: OpeninkApp, private val scope: CoroutineSc
         }
     }
 
-    /** The copy question: [copy] sends Openink's tasks to Todoist, else they stay only here. */
+    /** The copy question: [copy] sends Inkpad's tasks to Todoist, else they stay only here. */
     fun choose(copy: Boolean) {
         scope.launch {
             lock.withLock {
@@ -167,7 +167,7 @@ class TodoistManager(private val app: OpeninkApp, private val scope: CoroutineSc
         }
     }
 
-    /** Forgets the token and every pairing. Tasks stay in Openink (and in Todoist). */
+    /** Forgets the token and every pairing. Tasks stay in Inkpad (and in Todoist). */
     fun disconnect() {
         debounce?.cancel()
         scope.launch {
@@ -295,7 +295,7 @@ class TodoistManager(private val app: OpeninkApp, private val scope: CoroutineSc
     private fun message(e: Exception, checking: Boolean): String = when (e) {
         is TodoistApi.AuthException -> if (checking) "Todoist didn't accept this token. Copy it again from Todoist's settings."
             else "Todoist no longer accepts the saved token. Disconnect and paste a new one."
-        is TodoistApi.RateLimitException -> "Todoist asked Openink to slow down. It tries again in a few minutes."
+        is TodoistApi.RateLimitException -> "Todoist asked Inkpad to slow down. It tries again in a few minutes."
         is java.net.UnknownHostException, is java.net.SocketTimeoutException, is java.net.ConnectException ->
             "Couldn't reach Todoist. Check the internet connection."
         is IOException -> e.message ?: "Couldn't reach Todoist."

@@ -301,7 +301,9 @@ fun SplitEditor(
     val tools = remember { EditorTools(app.settings.toolChoices) }
     val host = remember { PagesHost(context) }
     val density = LocalDensity.current
-    BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainerLow)) {
+    val desk = if (LocalLight.current?.everywhere == true) Modifier.screenBackground()
+        else Modifier.background(MaterialTheme.colorScheme.surfaceContainerLow)
+    BoxWithConstraints(Modifier.fillMaxSize().then(desk)) {
         val screen = IntRect(0, 0, constraints.maxWidth, constraints.maxHeight)
         val beside = screen.width > screen.height
         val secondId = state.secondId

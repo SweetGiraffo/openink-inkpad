@@ -30,7 +30,7 @@ data class ClipEntry(val id: String, val time: Long, val label: String, val widt
 class ClipContent(val strokes: List<Stroke>, val elements: List<Element>, val assetDir: File, val width: Float, val height: Float)
 
 /**
- * The last [MAX] selections copied in Openink (lasso Copy / Cut), kept on this tablet across
+ * The last [MAX] selections copied in Inkpad (lasso Copy / Cut), kept on this tablet across
  * notebooks and restarts: `files/clipboard/<id>/` holds `ink`, `objects.json`, `assets/` (copies of
  * its pictures, so it can still be pasted after its notebook is deleted) and `thumb.png`; the order
  * is in `index.json`. Never synced. Every disk call runs on [DiskDispatcher].

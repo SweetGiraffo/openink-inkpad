@@ -474,7 +474,7 @@ private fun ColorRow(label: String, argb: Int, presets: List<Pair<Color, String>
     val c = Oi.colors
     var picking by remember { mutableStateOf(false) }
     val auto = automatic != null && argb == 0
-    val current = if (auto) automatic!! else Color(argb)
+    val current = if (auto) automatic else Color(argb)
     val preset = presets.firstOrNull { it.first.toArgb() == argb }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {

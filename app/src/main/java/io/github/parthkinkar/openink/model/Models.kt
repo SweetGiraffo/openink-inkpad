@@ -107,6 +107,7 @@ data class NotebookMeta(
     val position: Long = 0,
     /** Set on side notes: the notebook they belong to (its pages say which page, see [Page.source]). */
     val notesOf: String? = null,
+    val coverAsset: String? = null,
 )
 
 /** Paper sizes, in points (1/72 inch), portrait. */

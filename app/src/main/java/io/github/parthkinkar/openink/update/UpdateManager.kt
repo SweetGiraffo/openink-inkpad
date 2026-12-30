@@ -114,10 +114,10 @@ class UpdateManager(context: Context, private val settings: SettingsRepository, 
         }
     }
 
-    /** Whether the user has allowed Openink to install apps (Android asks this per app). */
+    /** Whether the user has allowed Inkpad to install apps (Android asks this per app). */
     fun canInstall(): Boolean = app.packageManager.canRequestPackageInstalls()
 
-    /** Android's switch "Allow from this source" for Openink. */
+    /** Android's switch "Allow from this source" for Inkpad. */
     fun permissionIntent() = Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${app.packageName}"))
 
     /** Opens Android's installer for a downloaded update. */
@@ -129,7 +129,7 @@ class UpdateManager(context: Context, private val settings: SettingsRepository, 
         val c = URL(url).openConnection() as HttpURLConnection
         c.connectTimeout = 20_000
         c.readTimeout = 60_000
-        c.setRequestProperty("User-Agent", "Openink")
+        c.setRequestProperty("User-Agent", "Inkpad")
         if (c.responseCode !in 200..299) {
             val status = c.responseCode
             c.disconnect()
@@ -190,7 +190,7 @@ class UpdateManager(context: Context, private val settings: SettingsRepository, 
         target
     }
 
-    /** Right size, right checksum (when GitHub gives one), and really an Openink APK. */
+    /** Right size, right checksum (when GitHub gives one), and really an Inkpad APK. */
     private fun isGood(file: File, release: Release): Boolean {
         if (release.size > 0 && file.length() != release.size) return false
         if (release.sha256 != null) {

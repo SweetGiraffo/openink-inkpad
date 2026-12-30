@@ -166,7 +166,9 @@ fun SettingsSectionLabel(
     val c = Oi.colors
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(title.uppercase(), style = OiType.Caps, color = c.primary, modifier = Modifier.weight(1f))
+            if (oneUi9) Text(title, style = OiType.LabelStrong, color = c.textMuted,
+                modifier = Modifier.weight(1f).padding(start = 12.dp))
+            else Text(title.uppercase(), style = OiType.Caps, color = c.primary, modifier = Modifier.weight(1f))
             trailing?.invoke()
         }
         if (hint != null) {
@@ -273,28 +275,24 @@ fun SettingsPortraitCategoryRow(
     }
 }
 
-/** Unified card container (`card`, `1 dp outline`, `20 dp` corners). */
+/** Unified One UI grouped card container (`24 dp` smooth corners, subtle vertical gradient + 1dp rim). */
 @Composable
 fun SettingsGroup(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val c = Oi.colors
-    val shape = RoundedCornerShape(20.dp)
     Column(
         modifier
             .fillMaxWidth()
-            .clip(shape)
-            .background(c.card)
-            .border(1.dp, c.outline, shape),
+            .oneUiCard(24.dp),
         content = content,
     )
 }
 
-/** Inset `1 dp outline` divider between rows inside a [SettingsGroup]. */
+/** Inset `0.5 dp` hairline divider between rows inside a [SettingsGroup]. */
 @Composable
 fun SettingsInsetRule() {
-    Box(Modifier.fillMaxWidth().padding(horizontal = 20.dp).height(1.dp).background(Oi.colors.outline))
+    Box(Modifier.fillMaxWidth().padding(horizontal = 20.dp).height(0.5.dp).background(Oi.colors.outline))
 }
 
 /** `Settings/Row` — Switch variant (`>= 56 dp`). */
@@ -734,7 +732,7 @@ fun PrivacyServiceRow(
     }
 }
 
-/** Footer link row opening Openink's privacy policy in the browser. */
+/** Footer link row opening Inkpad's privacy policy in the browser. */
 @Composable
 fun SettingsPrivacyPolicyRow(
     highlighted: Boolean = false,
@@ -753,7 +751,7 @@ fun SettingsPrivacyPolicyRow(
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text("Privacy policy", style = aiText(14.5f, FontWeight.Medium), color = c.primary)
-            Text("Opens Openink's privacy policy in your browser", style = aiText(12.5f), color = c.textMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text("Opens the upstream project's privacy policy in your browser", style = aiText(12.5f), color = c.textMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         SymIcon(Sym.OpenInNew, size = 18.dp, tint = c.primary)
     }

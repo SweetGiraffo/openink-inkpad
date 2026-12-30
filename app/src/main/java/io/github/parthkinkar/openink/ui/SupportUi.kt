@@ -24,14 +24,14 @@ private fun openKofi(context: Context) {
         .onFailure { Toast.makeText(context, "No browser found", Toast.LENGTH_SHORT).show() }
 }
 
-/** Settings → About → Support Openink: opens the Ko-fi page in the browser. */
+/** Settings → About → Support Inkpad: opens the Ko-fi page in the browser. */
 @Composable
 internal fun SupportCard(highlighted: Boolean) {
     val context = LocalContext.current
     SettingsGroup {
         SettingsValueChevronRow(
-            title = "Support Openink on Ko-fi",
-            hint = "Openink is free. If it helps you, you can buy me a coffee (opens your browser)",
+            title = "Support the original project on Ko-fi",
+            hint = "Opens the original Openink developer's page in your browser",
             highlighted = highlighted,
             onClick = { openKofi(context) },
         )
@@ -63,9 +63,9 @@ fun SupportOnce(settings: AppSettings, repo: SettingsRepository, quiet: Boolean)
 @Composable
 private fun SupportDialog(onOpen: () -> Unit, onDismiss: () -> Unit) {
     OiDialog(onDismiss = onDismiss, gap = 14.dp) {
-        DlgTitle("Enjoying Openink?", sym = Sym.Coffee)
+        DlgTitle("Enjoying Inkpad?", sym = Sym.Coffee)
         Text(
-            "Openink is free, without ads or subscriptions. If it helps you, you can support my work with a coffee on Ko-fi.",
+            "Inkpad is based on Openink. You can support the original developer on Ko-fi.",
             style = aiText(14f, lineHeight = 20f), color = Oi.colors.textMuted,
         )
         Text("You'll see this only once. The link stays in Settings › About.", style = aiText(12.5f, lineHeight = 17f), color = Oi.colors.textFaint)

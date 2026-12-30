@@ -23,7 +23,7 @@ import java.io.File
 /**
  * One sync run between this device and the user's Google Drive.
  *
- * Drive layout (all inside one visible "Openink" folder):
+ * Drive layout (all inside one visible "Inkpad" folder):
  * - a PDF copy of every notebook, in the same folders as in the library;
  * - "Openink data (don't edit)": one `<id>.openink` zip per notebook (its files, without
  *   assets), `library.json` (folders, titles, deleted ids), and `assets/` (imported PDFs and
@@ -672,6 +672,7 @@ class SyncEngine(
             tags = remoteMeta?.tags ?: emptyList(),
             position = remoteMeta?.position ?: 0,
             notesOf = remoteMeta?.notesOf?.takeIf { !asCopy },
+            coverAsset = remoteMeta?.coverAsset,
         )
         if (asCopy) withContext(DiskDispatcher) {
             // The copy lists the same recordings: give it their sound, as far as it's here.
@@ -711,7 +712,7 @@ class SyncEngine(
     }
 
     private companion object {
-        /** appProperties key marking what an Openink file in Drive is. */
+        /** appProperties key marking what an Inkpad file in Drive is. */
         const val KIND = "openink"
     }
 }

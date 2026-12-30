@@ -16,16 +16,16 @@ import java.time.ZoneId
 import java.util.UUID
 
 /*
- * Todoist sync, the merging part. Openink's list stays the main copy; one Todoist project is linked
- * to it. Openink's lists are sections in that project, subtasks are Todoist sub-tasks (one level).
+ * Todoist sync, the merging part. Inkpad's list stays the main copy; one Todoist project is linked
+ * to it. Inkpad's lists are sections in that project, subtasks are Todoist sub-tasks (one level).
  *
  * For every linked task we remember what both sides agreed on last time ([TodoFields], the
- * "snapshot"). A field that only Todoist changed comes in, a field only Openink changed goes out;
+ * "snapshot"). A field that only Todoist changed comes in, a field only Inkpad changed goes out;
  * when both changed the same field, the newer change wins. Our own uploads come back from Todoist
  * matching the snapshot, so they change nothing.
  */
 
-/** One task's syncable fields, in Openink's terms. */
+/** One task's syncable fields, in Inkpad's terms. */
 data class TodoDue(val day: Long, val minute: Int?, val repeat: TaskRepeat)
 
 data class TodoFields(
@@ -46,7 +46,7 @@ data class ListRec(val sectionId: String, val name: String)
 
 /**
  * This tablet's link to Todoist (`files/todoist.json`, never synced to Drive): which project,
- * where the last read stopped, and which Openink task is which Todoist task. The token itself is
+ * where the last read stopped, and which Inkpad task is which Todoist task. The token itself is
  * kept encrypted elsewhere ([io.github.parthkinkar.openink.ai.cloud.ApiKeyStore]).
  */
 class TodoistLink {
@@ -58,7 +58,7 @@ class TodoistLink {
     var lastSync: Long = 0
     /** The copy question (Copy / Start empty) hasn't been answered yet for this project. */
     var needsChoice: Boolean = false
-    /** Tasks that stay only in Openink ("Start empty", or moved out of the project in Todoist). */
+    /** Tasks that stay only in Inkpad ("Start empty", or moved out of the project in Todoist). */
     val localOnly = HashSet<String>()
     val tasks = HashMap<String, TaskRec>()
     val lists = HashMap<String, ListRec>()
@@ -155,7 +155,7 @@ object TodoistMerge {
 
     // ---- Reading -------------------------------------------------------------------------------
 
-    /** The Todoist due object → Openink's date, time and repeat. */
+    /** The Todoist due object → Inkpad's date, time and repeat. */
     fun parseDue(o: JSONObject?): TodoDue? {
         if (o == null) return null
         val raw = o.str("date") ?: return null
@@ -169,7 +169,7 @@ object TodoistMerge {
         return TodoDue(day, minute, repeat)
     }
 
-    /** "every day at 9" → DAILY …; patterns Openink can't show (every 2 weeks…) → NONE (left alone in Todoist). */
+    /** "every day at 9" → DAILY …; patterns Inkpad can't show (every 2 weeks…) → NONE (left alone in Todoist). */
     fun repeatOf(string: String): TaskRepeat {
         val s = string.lowercase().replace("every!", "every").replace(Regex("\\s+"), " ").trim()
             .replace(Regex("^ev "), "every ").substringBefore(" at ").substringBefore(" starting").substringBefore(" from ").trim()
@@ -276,7 +276,7 @@ object TodoistMerge {
             val top = tasks.values.minOfOrNull { t -> t.position } ?: 0.0
             val t = apply(TaskItem(id = newId(), title = r.title, position = top - 1.0, createdAt = now, updatedAt = now), r, now)
             tasks[t.id] = t
-            // A "From Openink" line in it belongs to a link this tablet doesn't have: leave it there.
+            // A "From Inkpad" line in it belongs to a link this tablet doesn't have: leave it there.
             link.tasks[t.id] = TaskRec(tid, r.copy(linkLine = ""))
             byTodoist[tid] = t.id
         }
@@ -293,7 +293,7 @@ object TodoistMerge {
                 owner = null; subId = null
             }
             if (!alive) continue
-            val task = tasks[parent!!] ?: continue
+            val task = tasks[parent] ?: continue
             val rec = link.tasks.getValue(parent)
             val title = it.optString("content")
             val done = it.optBoolean("checked")
@@ -319,7 +319,7 @@ object TodoistMerge {
         return if (out.tasks == s.tasks && out.lists == s.lists && gone.isEmpty()) s else out
     }
 
-    /** Three-way merge of one task: Todoist's change comes in where Openink didn't change the field. */
+    /** Three-way merge of one task: Todoist's change comes in where Inkpad didn't change the field. */
     private fun merge(local: TaskItem, snap: TodoFields, remote: TodoFields, remoteAt: Long, now: Long): TaskItem {
         val l = localFields(local, snap.linkLine)
         val remoteNewer = remoteAt >= local.updatedAt
@@ -367,7 +367,7 @@ object TodoistMerge {
         return o
     }
 
-    /** What Openink changed since the snapshots, as Todoist commands (in order). */
+    /** What Inkpad changed since the snapshots, as Todoist commands (in order). */
     fun buildPush(s: TaskStore.State, link: TodoistLink, linkLine: (TaskItem) -> String): List<TodoistCommand> {
         val project = link.projectId ?: return emptyList()
         val out = ArrayList<TodoistCommand>()

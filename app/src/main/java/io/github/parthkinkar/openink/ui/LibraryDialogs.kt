@@ -64,6 +64,7 @@ internal sealed interface DialogState {
     data class Rename(val target: Target) : DialogState
     data class Move(val target: Target) : DialogState
     data class Delete(val target: Target) : DialogState
+    data class Cover(val notebook: NotebookMeta) : DialogState
     data class Export(val notebook: NotebookMeta) : DialogState
     data class FolderColor(val folder: Folder) : DialogState
     data object MoveMany : DialogState
@@ -76,9 +77,10 @@ internal sealed interface DialogState {
 
 /** The New menu (sidebar New button, rail + button): notebook, canvas, PDF, folder. */
 @Composable
-internal fun NewMenuItems(onNotebook: () -> Unit, onCanvas: () -> Unit, onPdf: () -> Unit, onPdfFolder: () -> Unit, onFolder: () -> Unit) {
+internal fun NewMenuItems(onMarkdown: () -> Unit, onNotebook: () -> Unit, onCanvas: () -> Unit, onPdf: () -> Unit, onPdfFolder: () -> Unit, onFolder: () -> Unit) {
     Column(Modifier.width(284.dp).padding(vertical = 0.dp)) {
         OiMenuItem("Notebook", Sym.Description, onNotebook, description = "Pages, like a paper notebook", iconBox = Color(0x335C8DF6), iconTint = Color(0xFF86A8FF))
+        OiMenuItem("Markdown notes", Sym.TextFields, onMarkdown, description = "Write and open .md files", iconBox = Color(0x333DD68C), iconTint = Color(0xFF5FE3A3))
         OiMenuItem("Infinite canvas", Sym.AllOut, onCanvas, description = "Endless space in every direction", iconBox = Color(0x33B86EF0), iconTint = Color(0xFFC98AF5))
         OiMenuItem("Import PDF", Sym.PictureAsPdf, onPdf, description = "Write on slides, papers, books", iconBox = Color(0x33F0616D), iconTint = Color(0xFFFF8A92))
         OiMenuItem("Import folder", Sym.FolderOpen, onPdfFolder, description = "Its subfolders, a notebook per PDF", iconBox = Color(0x333DD68C), iconTint = Color(0xFF5FE3A3))
@@ -129,6 +131,7 @@ internal fun ItemMenuButton(state: LibraryRepository.State, library: LibraryRepo
             }
             OiMenuItem("Tags…", Sym.Sell, { act(DialogState.Tags(target)) })
             if (target is Target.NotebookItem) OiMenuDivider()
+            if (target is Target.NotebookItem) OiMenuItem("Notebook cover", Sym.MenuBook, { act(DialogState.Cover(target.notebook)) })
             OiMenuItem("Rename", Sym.Edit, { act(DialogState.Rename(target)) })
             OiMenuItem("Move to…", Sym.DriveFileMove, { act(DialogState.Move(target)) })
             if (target is Target.NotebookItem) OiMenuItem("Export…", Sym.IosShare, { act(DialogState.Export(target.notebook)) })

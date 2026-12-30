@@ -35,7 +35,7 @@ sealed interface Place {
 }
 
 /**
- * One thing Openink can do. [how] says where it is or how to do it. [words] are what people call it,
+ * One thing Inkpad can do. [how] says where it is or how to do it. [words] are what people call it,
  * separated by commas: **a new feature gets an entry here, with everyday words.**
  */
 data class Feature(val title: String, val topic: Topic, val how: String, val words: String, val place: Place? = null) {
@@ -116,7 +116,7 @@ object Features {
         Feature("Infinite canvas", Topic.PAGES, "A notebook without pages that grows as you write: New, then Infinite canvas.", "whiteboard, endless page, unlimited, mind map, board, no pages", lib("HOME")),
 
         // ---- PDFs and export
-        Feature("Import a PDF", Topic.PDF, "In the library: New, then Import PDF. Or share a PDF to Openink from another app.", "open pdf, annotate pdf, textbook, slides, powerpoint, word, ebook, add pdf, several pdfs, merge pdf", lib("HOME")),
+        Feature("Import a PDF", Topic.PDF, "In the library: New, then Import PDF. Or share a PDF to Inkpad from another app.", "open pdf, annotate pdf, textbook, slides, powerpoint, word, ebook, add pdf, several pdfs, merge pdf", lib("HOME")),
         Feature("Import a folder", Topic.PDF, "In the library: New, then Import folder. Its subfolders come along.", "many pdfs, bulk import, whole folder, move from another app", lib("HOME")),
         Feature("Export as PDF", Topic.PDF, "The whole notebook, this page or chosen pages. A PDF with side notes can take them along, beside its pages or after them.", "share notes, save as pdf, print, export with notes, append notes, send notebook, download, export page, single page, page range", at(Spot.EXPORT)),
         Feature("Export as pictures", Topic.PDF, "PNG pictures, also with a transparent background.", "png, image export, jpg, save as image, transparent", at(Spot.EXPORT)),
@@ -177,7 +177,7 @@ object Features {
         Feature("Dark theme", Topic.SAFE, "The app's own look: light, dark or like the tablet.", "dark mode, light mode, theme, appearance, night theme", set("appearance_theme")),
         Feature("Pure black theme", Topic.SAFE, "Black in place of dark grey in the dark theme.", "amoled, oled, true black, black app, black theme", set("appearance_pure_black")),
         Feature("Storage used", Topic.SAFE, "What takes up space, and Clear cache.", "disk space, clear cache, size, full storage, memory", set("storage_cache")),
-        Feature("What leaves this tablet", Topic.SAFE, "Every service Openink can talk to, and whether it's on.", "privacy, data, tracking, offline, internet, security", set("privacy_services")),
+        Feature("What leaves this tablet", Topic.SAFE, "Every service Inkpad can talk to, and whether it's on.", "privacy, data, tracking, offline, internet, security", set("privacy_services")),
         Feature("Updates", Topic.SAFE, "Check for a new version and install it.", "update app, new version, latest, upgrade, download apk", set("about_update")),
         Feature("What's new", Topic.SAFE, "What changed in each version.", "changelog, new features, release notes, history", set("about_news")),
         Feature("Report a bug", Topic.SAFE, "A short form or GitHub, both in your browser.", "problem, crash, error, broken, not working, contact, help, support, feedback", set("about_news_feedback")),

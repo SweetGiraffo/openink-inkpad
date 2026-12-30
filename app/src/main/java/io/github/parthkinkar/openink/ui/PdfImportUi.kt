@@ -181,7 +181,7 @@ private fun MultiPdfChoiceDialog(
 /** The message for a single PDF that couldn't be imported. */
 private fun singleError(e: Exception) = when (e) {
     is PdfPasswordException -> "This PDF is password-protected. Remove the password and try again."
-    is SecurityException -> "Openink wasn't allowed to read that file. Try sharing it again."
+    is SecurityException -> "Inkpad wasn't allowed to read that file. Try sharing it again."
     else -> "Couldn't open that PDF"
 }
 

@@ -715,7 +715,7 @@ private fun SelectionActionBar(
             }
             BarPill("Delete", Sym.Delete, onDelete, enabled = canDelete, tint = c.danger, iconTint = c.danger)
         }
-        BarPill("Export", Sym.IosShare, onExport, enabled = count > 0, background = c.primary, tint = c.onPrimary, iconTint = c.onPrimary,
+        BarPill("Export", Sym.IosShare, onExport, enabled = count > 0, background = c.button, tint = c.onButton, iconTint = c.onButton,
             padding = PaddingValues(start = 18.dp, end = 22.dp))
     }
 }
@@ -750,7 +750,7 @@ private fun MoveAfterDialog(count: Int, pageCount: Int, onMove: (Int) -> Unit, o
                 value = value,
                 onValueChange = { v -> value = v.copy(text = v.text.filter(Char::isDigit).take(5)) },
                 focusRequester = focus,
-                onDone = { if (valid) onMove(number!!) },
+                onDone = { if (valid) onMove(number) },
                 error = value.text.isNotEmpty() && !valid,
                 keyboardType = KeyboardType.Number,
             )

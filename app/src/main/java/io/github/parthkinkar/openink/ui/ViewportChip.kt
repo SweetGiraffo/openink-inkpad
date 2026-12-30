@@ -46,7 +46,8 @@ private val PageNumber = TextStyle(fontFamily = InterFamily, fontWeight = FontWe
  * tells the editor to keep the chip visible while a menu is open.
  */
 @Composable
-fun ViewportChip(
+internal fun ViewportChip(
+    attachment: FrameEdge? = null,
     pageIndex: Int?, // null for the infinite canvas (no pages)
     pageCount: Int,
     zoomPercent: Int,
@@ -67,7 +68,7 @@ fun ViewportChip(
     fun setPages(open: Boolean) { pagesOpen = open; onMenuOpenChange(open || zoomOpen) }
     fun setZoom(open: Boolean) { zoomOpen = open; onMenuOpenChange(open || pagesOpen) }
 
-    FloatingSurface(19.dp, modifier.height(38.dp)) {
+    FloatingSurface(19.dp, modifier.height(if (attachment != null) 48.dp else 38.dp), frame = attachment) {
         if (pageIndex != null) {
             Box {
                 ChipPart("${pageIndex + 1} / $pageCount", ChipStrong, c.text, start = 14.dp, end = 6.dp) { setPages(true) }

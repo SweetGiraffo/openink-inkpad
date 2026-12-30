@@ -214,7 +214,7 @@ internal fun ColorPickerDialog(initial: Color, onPick: (Color) -> Unit, onDismis
 
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End)) {
                 DialogPill("Cancel", c.field, c.text, onDismiss)
-                DialogPill(confirm, c.primary, c.onPrimary) { onPick(picked); onDismiss() }
+                DialogPill(confirm, c.button, c.onButton) { onPick(picked); onDismiss() }
             }
         }
     }

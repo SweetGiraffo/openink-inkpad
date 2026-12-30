@@ -1,6 +1,7 @@
 package io.github.parthkinkar.openink.ui
 
 import androidx.compose.foundation.Canvas
+import io.github.parthkinkar.openink.canvas.PenType
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -19,35 +20,48 @@ import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-/*
- * Tool icons, drawn by hand so each tool has a clearly different silhouette:
- * - Pen: long and slim, with a pointed nib in the current ink colour.
- * - Highlighter: short and fat, with a wide chisel tip and a translucent colour stripe.
- * - Eraser: a two-tone block with a rubbed-out line under it.
- *
- * All are drawn on a 24×24 grid, tilted 45° like a tool held in the hand.
- */
-
 private const val GRID = 24f
+private val nibStroke = Stroke(width = 1.95f, cap = StrokeCap.Round, join = StrokeJoin.Round)
 
+// Open barrels, rounded shoulders and a coloured trace at the writing edge.
 @Composable
-fun PenIcon(outline: Color, ink: Color, modifier: Modifier = Modifier, size: Dp = 23.dp) {
+fun PenIcon(type: PenType, outline: Color, ink: Color, modifier: Modifier = Modifier, size: Dp = 23.dp) {
     Canvas(modifier.size(size)) {
         onGrid {
-            rotate(-45f, pivot = Offset(12f, 12f)) {
-                val line = Stroke(width = 1.5f, cap = StrokeCap.Round, join = StrokeJoin.Round)
-                // Nib: pointed tip on the left, filled with ink colour.
-                val nib = Path().apply {
-                    moveTo(2.5f, 12f); lineTo(7f, 10.2f); lineTo(7f, 13.8f); close()
+            val nib = Path()
+            with(nib) {
+                when (type) {
+                    PenType.BALLPOINT -> {
+                        moveTo(14f, 2.5f); lineTo(7.8f, 8.7f); lineTo(5.6f, 14f)
+                        lineTo(10f, 18.4f); lineTo(15.3f, 16.2f); lineTo(21.5f, 10f)
+                        moveTo(8f, 9f); lineTo(15f, 16f)
+                        moveTo(6.6f, 15.1f); lineTo(4f, 18f); lineTo(6f, 20f); lineTo(8.9f, 17.4f)
+                    }
+                    PenType.FOUNTAIN -> {
+                        moveTo(14f, 2.5f); lineTo(8.7f, 7.8f)
+                        cubicTo(6.5f, 10f, 14f, 17.5f, 16.2f, 15.3f); lineTo(21.5f, 10f)
+                        moveTo(8.6f, 10.2f); lineTo(4f, 12.7f); lineTo(3f, 21f)
+                        lineTo(11.3f, 20f); lineTo(13.8f, 15.4f)
+                        moveTo(3f, 21f); lineTo(7.4f, 16.6f)
+                        drawCircle(outline, 1.15f, Offset(7.4f, 16.6f))
+                    }
+                    PenType.CALLIGRAPHY -> {
+                        moveTo(14f, 2.5f); lineTo(7.5f, 9f); lineTo(5.5f, 15f)
+                        lineTo(9f, 18.5f); lineTo(15f, 16.5f); lineTo(21.5f, 10f)
+                        moveTo(11.5f, 5f); lineTo(19f, 12.5f)
+                        moveTo(5.5f, 15f); lineTo(2.3f, 19.6f); lineTo(7.6f, 21f); lineTo(9f, 18.5f)
+                    }
+                    PenType.BRUSH -> {
+                        moveTo(14f, 2.5f); lineTo(8f, 8.5f)
+                        cubicTo(5.4f, 11f, 7f, 15.7f, 2.4f, 21.6f)
+                        cubicTo(8.3f, 17f, 13f, 18.6f, 15.5f, 16f); lineTo(21.5f, 10f)
+                        moveTo(8f, 8.5f); lineTo(11.6f, 8.6f); lineTo(11.7f, 12.3f)
+                        lineTo(15.4f, 12.4f); lineTo(15.5f, 16f)
+                    }
                 }
-                drawPath(nib, ink)
-                drawPath(nib, outline, style = line)
-                // Grip and barrel.
-                drawRoundRect(outline, Offset(7f, 10.2f), Size(3f, 3.6f), style = line)
-                drawRoundRect(outline, Offset(10f, 9.8f), Size(11f, 4.4f), CornerRadius(1.6f), style = line)
-                // Clip on the barrel.
-                drawLine(outline, Offset(14f, 9.8f), Offset(19.5f, 9.8f), strokeWidth = 1.5f, cap = StrokeCap.Round)
             }
+            drawPath(nib, outline, style = nibStroke)
+            drawLine(ink, Offset(3f, 22f), Offset(18.5f, 22f), 1.8f, StrokeCap.Round)
         }
     }
 }
@@ -56,19 +70,14 @@ fun PenIcon(outline: Color, ink: Color, modifier: Modifier = Modifier, size: Dp 
 fun HighlighterIcon(outline: Color, ink: Color, modifier: Modifier = Modifier, size: Dp = 23.dp) {
     Canvas(modifier.size(size)) {
         onGrid {
-            rotate(-45f, pivot = Offset(12f, 12f)) {
-                val line = Stroke(width = 1.5f, cap = StrokeCap.Round, join = StrokeJoin.Round)
-                // Wide chisel tip, cut at an angle, filled with ink colour.
-                val tip = Path().apply {
-                    moveTo(2f, 9.5f); lineTo(6.5f, 8f); lineTo(6.5f, 16f); lineTo(2f, 14f); close()
-                }
-                drawPath(tip, ink)
-                drawPath(tip, outline, style = line)
-                // Fat body.
-                drawRoundRect(outline, Offset(6.5f, 7f), Size(14.5f, 10f), CornerRadius(2f), style = line)
-                // Translucent colour stripe across the body, like the cap colour of a real marker.
-                drawRect(ink.copy(alpha = 0.45f), Offset(13f, 7.75f), Size(4f, 8.5f))
+            val marker = Path().apply {
+                moveTo(13f, 2f); lineTo(7f, 8f); lineTo(6f, 13f); lineTo(2.4f, 17f)
+                lineTo(8.5f, 19.2f); lineTo(11f, 16.6f); lineTo(16f, 15.6f); lineTo(22f, 9.6f)
+                moveTo(10.5f, 4.5f); lineTo(19.5f, 12f)
+                moveTo(6f, 13f); lineTo(11f, 16.6f)
             }
+            drawPath(marker, outline, style = nibStroke)
+            drawLine(ink, Offset(3f, 21.6f), Offset(20f, 21.6f), 2.8f, StrokeCap.Round)
         }
     }
 }
@@ -77,17 +86,19 @@ fun HighlighterIcon(outline: Color, ink: Color, modifier: Modifier = Modifier, s
 fun EraserIcon(outline: Color, accent: Color, modifier: Modifier = Modifier, size: Dp = 23.dp) {
     Canvas(modifier.size(size)) {
         onGrid {
-            val line = Stroke(width = 1.5f, cap = StrokeCap.Round, join = StrokeJoin.Round)
-            rotate(-45f, pivot = Offset(12f, 10.5f)) {
-                // Rubber end (bottom-left), filled.
-                drawRoundRect(accent, Offset(3.5f, 7f), Size(6.5f, 7f), CornerRadius(1.5f))
-                // Whole block outline, with the divider between rubber and sleeve.
-                drawRoundRect(outline, Offset(3.5f, 7f), Size(17f, 7f), CornerRadius(1.5f), style = line)
-                drawLine(outline, Offset(10f, 7f), Offset(10f, 14f), strokeWidth = 1.5f)
+            val block = Path().apply {
+                moveTo(6.8f, 19.5f); lineTo(2.8f, 15.5f)
+                quadraticTo(1.5f, 14.2f, 2.8f, 12.9f); lineTo(12.5f, 3.2f)
+                quadraticTo(14f, 1.7f, 15.5f, 3.2f); lineTo(19.8f, 7.5f)
+                quadraticTo(21.3f, 9f, 19.8f, 10.5f); lineTo(10.8f, 19.5f); close()
             }
-            // Rubbed-out line beneath.
-            drawLine(outline, Offset(4f, 21f), Offset(9f, 21f), strokeWidth = 1.5f, cap = StrokeCap.Round)
-            drawLine(outline.copy(alpha = 0.35f), Offset(11.5f, 21f), Offset(14f, 21f), strokeWidth = 1.5f, cap = StrokeCap.Round)
+            val sleeve = Path().apply {
+                moveTo(8.5f, 7.2f); lineTo(14f, 2f); lineTo(21f, 9f); lineTo(15.6f, 14.7f); close()
+            }
+            drawPath(sleeve, accent.copy(alpha = .48f))
+            drawPath(block, outline, style = nibStroke)
+            drawLine(outline, Offset(7f, 19.5f), Offset(15f, 19.5f), 2f, StrokeCap.Round)
+            drawLine(outline, Offset(19.5f, 19.5f), Offset(21f, 19.5f), 2f, StrokeCap.Round)
         }
     }
 }

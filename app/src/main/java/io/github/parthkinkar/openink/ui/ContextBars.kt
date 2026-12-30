@@ -49,15 +49,12 @@ private val ChipText = TextStyle(fontFamily = InterFamily, fontWeight = FontWeig
 
 /** A floating 2.0 surface: `card`, 1-dp `outline` border, [radius] corners, soft shadow. */
 @Composable
-internal fun FloatingSurface(radius: Dp, modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
+internal fun FloatingSurface(radius: Dp, modifier: Modifier = Modifier, frame: FrameEdge? = null, content: @Composable RowScope.() -> Unit) {
     val c = Oi.colors
-    val shape = RoundedCornerShape(radius)
+    val fade = LocalStyle.current.transparency.controls
     Row(
-        modifier
-            .shadow(10.dp, shape, ambientColor = Color.Black, spotColor = Color.Black)
-            .clip(shape)
-            .background(c.card)
-            .border(1.dp, c.outline, shape),
+        if (frame != null) modifier.frameSurface(frame, c.sidebar.translucent(fade)).padding(horizontal = 8.dp)
+        else modifier.frostedPill(radius, fade),
         verticalAlignment = Alignment.CenterVertically,
     ) { CompositionLocalProvider(LocalContentColor provides c.text) { content() } }
 }

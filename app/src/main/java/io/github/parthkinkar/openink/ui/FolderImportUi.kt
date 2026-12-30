@@ -68,7 +68,7 @@ fun FolderImportFlow(tree: Uri, into: String?, onDone: (folderId: String?) -> Un
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            FolderImportStep.Problem("Openink couldn't read that folder. Try picking it again.")
+            FolderImportStep.Problem("Inkpad couldn't read that folder. Try picking it again.")
         }
     }
 

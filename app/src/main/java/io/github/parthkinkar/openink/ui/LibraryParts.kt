@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -104,8 +105,13 @@ internal fun folderIconColor(c: Color) = lerp(c, Color.White, 0.22f)
 @Composable
 internal fun notebookThumbnail(notebook: NotebookMeta): ImageBitmap? {
     val app = LocalContext.current.applicationContext as OpeninkApp
-    val thumbnail by produceState<ImageBitmap?>(null, notebook.id, notebook.modifiedAt) {
+    val thumbnail by produceState<ImageBitmap?>(null, notebook.id, notebook.modifiedAt, notebook.coverAsset) {
         value = withContext(Dispatchers.IO) {
+            notebook.coverAsset?.let { name ->
+                val cover = java.io.File(app.notebookStore.assetsDir(notebook.id), name)
+                val opts = BitmapFactory.Options().apply { inSampleSize = 2 }
+                BitmapFactory.decodeFile(cover.path, opts)?.let { return@withContext it.asImageBitmap() }
+            }
             val file = app.notebookStore.thumbnailFile(notebook.id)
             if (file.exists()) BitmapFactory.decodeFile(file.path)?.asImageBitmap() else null
         }
@@ -152,15 +158,14 @@ internal fun FolderCard(
     menu: @Composable () -> Unit,
 ) {
     val c = Oi.colors
-    val shape = RoundedCornerShape(18.dp)
+    val shape = RoundedCornerShape(cardRadius())
     Box(
         modifier
             .fillMaxWidth()
             .height(132.dp)
             .clip(shape)
-            .background(c.card)
-            .background(Brush.linearGradient(listOf(color.copy(alpha = 0.24f), color.copy(alpha = 0.04f))))
-            .border(1.dp, c.outline, shape),
+            .background(cardFill).lightWash(cardFill.alpha)
+            .background(color.copy(alpha = .09f * cardFill.alpha)),
     ) {
         if (hasItems) Papers(Modifier.align(Alignment.BottomEnd))
         Column(Modifier.fillMaxSize().padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 14.dp)) {
@@ -199,18 +204,16 @@ internal fun NotebookCard(
     val thumb = notebookThumbnail(notebook)
     val canvas = notebook.kind == NotebookKind.CANVAS
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Box(Modifier.fillMaxWidth().aspectRatio(198f / 236f).clip(RoundedCornerShape(16.dp)).background(c.desk)) {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .aspectRatio(198f / 236f)
+                .clip(RoundedCornerShape(cardRadius()))
+                .background(c.desk),
+        ) {
             if (thumb != null) {
-                if (canvas) {
-                    Image(thumb, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-                } else {
-                    Image(
-                        thumb, null,
-                        contentScale = ContentScale.Fit,
-                        modifier = Modifier.align(Alignment.Center).fillMaxSize().padding(horizontal = 22.dp, vertical = 12.dp)
-                            .shadow(6.dp, RoundedCornerShape(3.dp)).clip(RoundedCornerShape(3.dp)),
-                    )
-                }
+                // Uniform full-bleed thumbnail for both paged notebooks and infinite canvases
+                Image(thumb, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
             }
             if (selection != null) {
                 OiTick(selection, Modifier.align(Alignment.TopStart).padding(10.dp))
@@ -255,9 +258,9 @@ internal fun NewItemCard(sym: String, label: String, modifier: Modifier, onClick
     val c = Oi.colors
     Box(
         modifier
-            .clip(RoundedCornerShape(18.dp))
+            .clip(RoundedCornerShape(cardRadius()))
             .clickable(onClick = onClick)
-            .drawWithDash(c.outline),
+            .drawWithDash(c.outline, cardRadius()),
         contentAlignment = Alignment.Center,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -268,13 +271,13 @@ internal fun NewItemCard(sym: String, label: String, modifier: Modifier, onClick
 }
 
 /** A dashed rounded outline (18 dp corners). */
-private fun Modifier.drawWithDash(color: Color): Modifier = this.drawBehind {
+private fun Modifier.drawWithDash(color: Color, radius: androidx.compose.ui.unit.Dp): Modifier = this.drawBehind {
     val stroke = 1.5.dp.toPx()
     drawRoundRect(
         color,
         topLeft = androidx.compose.ui.geometry.Offset(stroke / 2, stroke / 2),
         size = androidx.compose.ui.geometry.Size(size.width - stroke, size.height - stroke),
-        cornerRadius = androidx.compose.ui.geometry.CornerRadius(18.dp.toPx()),
+        cornerRadius = androidx.compose.ui.geometry.CornerRadius(radius.toPx()),
         style = Stroke(stroke, pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 5.dp.toPx()))),
     )
 }
@@ -287,9 +290,8 @@ internal fun RecentCard(notebook: NotebookMeta, path: String, modifier: Modifier
     Row(
         modifier
             .height(84.dp)
-            .clip(RoundedCornerShape(18.dp))
-            .background(c.card)
-            .border(1.dp, c.outline, RoundedCornerShape(18.dp))
+            .clip(RoundedCornerShape(cardRadius()))
+            .background(cardFill).lightWash(cardFill.alpha)
             .clickable(onClick = onClick)
             .padding(10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -303,10 +305,8 @@ internal fun RecentCard(notebook: NotebookMeta, path: String, modifier: Modifier
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(notebook.title, style = OiType.CardTitle.copy(fontSize = OiType.Label.fontSize), color = c.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(path, style = OiType.Meta, color = c.textMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(top = 3.dp)) {
-                SymIcon(Sym.Edit, size = 13.dp, tint = c.primary)
-                Text("Edited " + relativeTime(notebook.modifiedAt).replaceFirstChar { it.lowercase() }, style = OiType.Meta.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Medium), color = c.primary)
-            }
+            Text("Edited " + relativeTime(notebook.modifiedAt).replaceFirstChar { it.lowercase() },
+                style = OiType.Meta, color = c.textMuted)
         }
     }
 }
@@ -318,7 +318,7 @@ internal fun ListColumnHeader(showTags: Boolean, sort: LibrarySort, onSort: (Lib
     val byName = sort == LibrarySort.NAME_ASC || sort == LibrarySort.NAME_DESC
     val dateLabel = if (sort == LibrarySort.CREATED) "Created" else "Modified"
     Row(
-        modifier.padding(bottom = 10.dp).fillMaxWidth().height(34.dp).clip(RoundedCornerShape(12.dp)).background(c.card).padding(horizontal = 20.dp),
+        modifier.padding(bottom = 10.dp).fillMaxWidth().height(34.dp).clip(RoundedCornerShape(12.dp)).background(cardFill).lightWash(cardFill.alpha).padding(horizontal = 20.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Spacer(Modifier.width(44.dp))
@@ -353,7 +353,7 @@ internal fun ListColumnHeader(showTags: Boolean, sort: LibrarySort, onSort: (Lib
 internal fun ListBox(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     val c = Oi.colors
     Column(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(c.card).border(1.dp, c.outline, RoundedCornerShape(18.dp)).padding(horizontal = 4.dp),
+        modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(cardFill).lightWash(cardFill.alpha).border(1.dp, c.outline, RoundedCornerShape(18.dp)).padding(horizontal = 4.dp),
     ) { content() }
 }
 
@@ -479,15 +479,28 @@ private fun NavItem(sym: String, label: String, selected: Boolean, count: Int?, 
     Row(
         Modifier
             .fillMaxWidth()
-            .height(44.dp)
-            .clip(RoundedCornerShape(12.dp))
+            .height(when { zui -> 48.dp; macTheme -> 40.dp; ipadTheme -> 50.dp; else -> 44.dp })
+            .clip(when {
+                zui || nothingTheme || oneUi9 || ipadTheme -> CircleShape
+                macTheme -> RoundedCornerShape(8.dp)
+                else -> RoundedCornerShape(12.dp)
+            })
             .background(if (selected) c.primarySoft else Color.Transparent)
+            .then(if (zui && selected) Modifier.zuiMark() else Modifier)
             .clickable(onClick = onClick)
             .padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        SymIcon(sym, tint = if (selected) c.onPrimarySoft else c.textMuted, filled = selected)
+        SymIcon(sym, tint = when {
+            selected -> c.onPrimarySoft
+            ipadTheme || macTheme -> c.primary
+            else -> c.textMuted
+        }, filled = selected, size = when {
+            oneUi9 || ipadTheme -> 24.dp
+            macTheme -> 19.dp
+            else -> 22.dp
+        })
         Text(label, style = if (selected) OiType.LabelStrong else OiType.Label, color = if (selected) c.onPrimarySoft else c.text, modifier = Modifier.weight(1f), maxLines = 1)
         if (count != null) Text("$count", style = OiType.Count, color = if (selected) c.onPrimarySoft.copy(alpha = 0.7f) else c.textFaint)
         trailing?.invoke()
@@ -562,23 +575,35 @@ internal fun LibrarySidebar(
     onFocusSkip: (() -> Unit)? = null,
 ) {
     val c = Oi.colors
+    val sidebarShape = RoundedCornerShape(if (ipadTheme) 32.dp else 24.dp)
     Column(
         Modifier
-            .width(264.dp)
+            .width(280.dp)
             .fillMaxHeight()
-            .background(c.sidebar)
-            .drawRightLine(c.outline)
             .statusBarsPadding()
-            .padding(start = 16.dp, end = 16.dp, top = 22.dp, bottom = 16.dp),
+            .navigationBarsPadding()
+            .then(if (edgeTheme) Modifier.padding(bottom = 26.dp).frameSurface(FrameEdge.TopLeft)
+                else if (macTheme) Modifier.background(panelFill).lightWash(panelFill.alpha)
+                else Modifier.padding(start = 16.dp, top = 16.dp, bottom = 16.dp, end = 6.dp)
+                    .clip(sidebarShape)
+                    .background(panelFill).lightWash(panelFill.alpha)
+                    .border(1.dp, if (zui) c.outline else c.outline.copy(alpha = .42f), sidebarShape))
+            .padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Row(Modifier.padding(start = 6.dp, bottom = 18.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            AppLogo(34.dp)
-            Text("Openink", style = OiType.Brand, color = c.text, modifier = Modifier.weight(1f))
+            val wordStyle = OiType.Brand.copy(
+                fontSize = OiType.Brand.fontSize * (if (macTheme) .95f else 1.18f),
+                letterSpacing = (-0.04).let { androidx.compose.ui.unit.TextUnit(it.toFloat(), androidx.compose.ui.unit.TextUnitType.Em) },
+            )
+            if (nothingTheme) Box(Modifier.size(10.dp).background(c.primary, CircleShape))
+            Text("Inkpad", style = wordStyle, color = c.text, modifier = Modifier.weight(1f))
             OiIconButton(Sym.LeftPanelClose, "Collapse the sidebar", onCollapse, size = 36.dp, background = Color.Transparent)
         }
-        newButton()
-        Spacer(Modifier.height(14.dp))
+        if (!edgeTheme && !zui) {
+            newButton()
+            Spacer(Modifier.height(14.dp))
+        }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             LibraryPage.entries.forEach { p ->
                 val count = when (p) {
@@ -660,16 +685,29 @@ internal fun LibraryRail(
     onFocusOpen: (() -> Unit)? = null,
 ) {
     val c = Oi.colors
+    val railShape = RoundedCornerShape(24.dp)
     Column(
-        Modifier.width(88.dp).fillMaxHeight().background(c.sidebar).drawRightLine(c.outline).statusBarsPadding().padding(top = 22.dp, bottom = 16.dp),
+        Modifier
+            .width(96.dp)
+            .fillMaxHeight()
+            .statusBarsPadding()
+            .navigationBarsPadding()
+            .then(if (edgeTheme) Modifier.padding(bottom = 26.dp).frameSurface(FrameEdge.TopLeft)
+                else Modifier.padding(start = 12.dp, top = 14.dp, bottom = 14.dp, end = 4.dp)
+                    .clip(railShape)
+                    .background(panelFill).lightWash(panelFill.alpha)
+                    .border(1.dp, if (zui) c.outline else c.outline.copy(alpha = .42f), railShape))
+            .padding(top = 18.dp, bottom = 14.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         if (showExpand) OiIconButton(Sym.LeftPanelOpen, "Show the sidebar", onExpand, size = 44.dp, iconSize = 24.dp, background = Color.Transparent)
-        else AppLogo(38.dp)
+        else Text("IP", style = OiType.Brand, color = c.text)
         Spacer(Modifier.height(8.dp))
-        newButton()
-        Spacer(Modifier.height(14.dp))
+        if (!edgeTheme && !zui) {
+            newButton()
+            Spacer(Modifier.height(14.dp))
+        }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
             val labels = mapOf(LibraryPage.FOLDERS to "Folders", LibraryPage.NOTEBOOKS to "Notebooks")
             LibraryPage.entries.forEach { p -> RailItem(p.sym, labels[p] ?: p.label, page == p) { onPage(p) } }
@@ -709,11 +747,11 @@ private fun RailItem(sym: String, label: String, selected: Boolean, onClick: () 
     }
 }
 
-/** The app mark ("Precision Nib", same drawing as the launcher icon). */
+/** Display the launcher artwork in the library. */
 @Composable
 internal fun AppLogo(size: Dp) {
     androidx.compose.foundation.Image(
-        androidx.compose.ui.res.painterResource(io.github.parthkinkar.openink.R.drawable.ic_app_mark),
+        androidx.compose.ui.res.painterResource(io.github.parthkinkar.openink.R.drawable.inkpad_launcher),
         contentDescription = null, modifier = Modifier.size(size),
     )
 }

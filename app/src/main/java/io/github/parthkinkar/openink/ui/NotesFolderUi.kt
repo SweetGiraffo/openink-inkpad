@@ -119,7 +119,7 @@ internal fun NotesFolderCard(highlighted: Boolean) {
                     failed -> Text(status.error!!, style = aiText(12.5f, FontWeight.Medium, 17f), color = c.danger)
                     else -> Text(
                         (if (status.lastSaved > 0) "Last saved " + relativeTime(status.lastSaved).replaceFirstChar { it.lowercase() } else "Waiting to save") +
-                            " · Openink saves here by itself after you write. Other apps can read this folder.",
+                            " · Inkpad saves here by itself after you write. Other apps can read this folder.",
                         style = aiText(12.5f, lineHeight = 17f), color = c.textMuted,
                     )
                 }
@@ -146,7 +146,7 @@ internal fun NotesFolderCard(highlighted: Boolean) {
             SettingsInsetRule()
             SettingsValueChevronRow(
                 title = "Remove ${plural(status.oldCopies, "old copy", "old copies")}",
-                hint = "A fault in Android made Openink save extra copies of your notes in this folder. They aren't needed any more.",
+                hint = "A fault in Android made Inkpad save extra copies of your notes in this folder. They aren't needed any more.",
                 onClick = { showCopies = true },
             )
         }
@@ -166,7 +166,7 @@ internal fun NotesFolderCard(highlighted: Boolean) {
 
     if (confirmStop) AiConfirmDialog(
         "Stop using this folder?",
-        "Your notes stay on this tablet, and everything in “${status.label}” stays there too. Openink just stops saving new changes to it. You can choose the same folder again later.",
+        "Your notes stay on this tablet, and everything in “${status.label}” stays there too. Inkpad just stops saving new changes to it. You can choose the same folder again later.",
         "Stop",
         onConfirm = { confirmStop = false; folder.stop() },
         onDismiss = { confirmStop = false },
@@ -193,7 +193,7 @@ private fun OldCopiesDialog(folder: NotesFolderManager, onDone: () -> Unit) {
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            if (looking) problem = "Openink can't read the folder right now. Try again later."
+            if (looking) problem = "Inkpad can't read the folder right now. Try again later."
         }
     }
     val c = copies
@@ -205,7 +205,7 @@ private fun OldCopiesDialog(folder: NotesFolderManager, onDone: () -> Unit) {
             looking -> DlgProgress("Looking in the folder…")
             c == null -> DlgText("There are no old copies in this folder.")
             else -> {
-                DlgText("Android sometimes claimed that this folder was empty, so Openink saved your notes in it again and again. All your notebooks are in the folder that's in use, so these can go. This can't be undone.")
+                DlgText("Android sometimes claimed that this folder was empty, so Inkpad saved your notes in it again and again. All your notebooks are in the folder that's in use, so these can go. This can't be undone.")
                 if (c.onlyThere > 0) DlgHint("${plural(c.onlyThere, "notebook")} in them ${if (c.onlyThere == 1) "isn't" else "aren't"} in your library, because you deleted ${if (c.onlyThere == 1) "it" else "them"}.")
                 DlgHint(size?.let { "Frees " + Formatter.formatShortFileSize(context, it) } ?: "Working out the size…")
             }
@@ -276,15 +276,15 @@ private fun NotesFolderFlow(tree: Uri, onDone: () -> Unit) {
             throw e
         } catch (e: NewerFormat) {
             folder.forget(tree)
-            step = NotesFolderStep.Problem("A newer version of Openink saved this folder. Update Openink on this tablet, then choose it again.")
+            step = NotesFolderStep.Problem("A newer version of Inkpad saved this folder. Update Inkpad on this tablet, then choose it again.")
         } catch (e: FolderHidden) {
             folder.forget(tree)
-            step = NotesFolderStep.Problem("Android isn't showing what's in this folder right now, so Openink can't tell if there are notes in it. Nothing was changed. Restart the tablet, then choose the folder again.")
+            step = NotesFolderStep.Problem("Android isn't showing what's in this folder right now, so Inkpad can't tell if there are notes in it. Nothing was changed. Restart the tablet, then choose the folder again.")
         } catch (e: Exception) {
             android.util.Log.w("OpeninkFolder", "Folder can't be used", e)
             folder.forget(tree)
             missing = e.message
-            step = NotesFolderStep.Problem("Openink can't use that folder. Choose another one, or make a new folder for your notes.")
+            step = NotesFolderStep.Problem("Inkpad can't use that folder. Choose another one, or make a new folder for your notes.")
         }
     }
 
@@ -305,7 +305,7 @@ private fun NotesFolderFlow(tree: Uri, onDone: () -> Unit) {
             var bring by remember(s) { mutableStateOf(true) }
             OiDialog(onDismiss = ::cancel, width = 520.dp, gap = 16.dp) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    DlgTitle("This folder has Openink notes")
+                    DlgTitle("This folder has Inkpad notes")
                     DlgText(
                         "${plural(f.total, "notebook")}" +
                             (if (f.savedAt > 0) ", last saved " + DateUtils.formatDateTime(context, f.savedAt, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_YEAR or DateUtils.FORMAT_ABBREV_MONTH) else "") +
@@ -326,7 +326,7 @@ private fun NotesFolderFlow(tree: Uri, onDone: () -> Unit) {
                     "They move to “Deleted” in the folder and stay there for ${NotesFolderEngine.KEEP_DAYS} days.",
                     !bring,
                 ) { bring = false }
-                DlgHint("Openink then saves this tablet's notes in this folder. If another tablet still saves here, it will stop and ask for a new folder.")
+                DlgHint("Inkpad then saves this tablet's notes in this folder. If another tablet still saves here, it will stop and ask for a new folder.")
                 DlgActions(start = cancelButton) {
                     DlgButton(
                         if (bring) "Bring in ${f.news}" else "Leave out",
@@ -382,7 +382,7 @@ private fun DeletedNotebooksDialog(folder: NotesFolderManager, onDone: () -> Uni
     var problem by remember { mutableStateOf<String?>(null) }
     var working by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(Unit) {
-        try { list = folder.deleted() } catch (e: CancellationException) { throw e } catch (e: Exception) { problem = "Openink can't read the folder right now." }
+        try { list = folder.deleted() } catch (e: CancellationException) { throw e } catch (e: Exception) { problem = "Inkpad can't read the folder right now." }
     }
     OiDialog(onDismiss = { if (working == null) onDone() }, width = 520.dp, gap = 16.dp) {
         DlgTitle("Deleted notebooks")

@@ -5,7 +5,7 @@ import android.os.StatFs
 import java.io.File
 
 /**
- * What Openink keeps on this tablet, for Settings → Storage & privacy. Every file in the app's
+ * What Inkpad keeps on this tablet, for Settings → Storage & privacy. Every file in the app's
  * data folder is counted once, in the first kind its path matches; whatever matches none is
  * "Other app data" (settings, the clipboard history, sync's temporary files…).
  */
@@ -57,7 +57,7 @@ object StorageScanner {
     }
 
     /**
-     * Deletes the cache Openink can rebuild: shared-file copies, thumbnails, a finished or stale
+     * Deletes the cache Inkpad can rebuild: shared-file copies, thumbnails, a finished or stale
      * update download. Keeps sync's resumable upload and the AI model's compiled cache, and the
      * update folder while [keepUpdates] (a download running or waiting to install).
      */

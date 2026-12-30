@@ -108,7 +108,7 @@ data class ModelsState(
     /** Key of the model being speed-tested right now. */
     val testing: String? = null,
     val importing: ImportProgress? = null,
-    /** Downloaded models this version of Openink can't run (id → why). */
+    /** Downloaded models this version of Inkpad can't run (id → why). */
     val incompatible: Map<String, String> = emptyMap(),
 )
 
@@ -437,7 +437,7 @@ class ModelManager(private val context: Context, private val settings: SettingsR
     private data class Meta(
         val imported: List<ImportedModel> = emptyList(),
         val speed: Map<String, SpeedResult> = emptyMap(),
-        /** Downloaded models this version of Openink can't run (model id → why). */
+        /** Downloaded models this version of Inkpad can't run (model id → why). */
         val incompatible: Map<String, String> = emptyMap(),
     )
 

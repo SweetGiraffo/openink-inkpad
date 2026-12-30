@@ -94,7 +94,7 @@ fun AboutCard(settings: AppSettings, repo: SettingsRepository) {
 
     fun update(r: Release) {
         if (!updates.canInstall()) {
-            Toast.makeText(context, "Allow Openink to install apps, then come back and tap Update again", Toast.LENGTH_LONG).show()
+            Toast.makeText(context, "Allow Inkpad to install apps, then come back and tap Update again", Toast.LENGTH_LONG).show()
             open(updates.permissionIntent())
         } else {
             installWhenReady = true
@@ -117,13 +117,14 @@ fun AboutCard(settings: AppSettings, repo: SettingsRepository) {
     SettingsGroup {
         Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Openink $version", style = aiText(15f, FontWeight.SemiBold), color = c.text, modifier = Modifier.weight(1f))
+                Text("Inkpad $version", style = aiText(15f, FontWeight.SemiBold), color = c.text, modifier = Modifier.weight(1f))
                 Box(Modifier.height(24.dp).clip(RoundedCornerShape(12.dp)).background(c.field).padding(horizontal = 10.dp), contentAlignment = Alignment.Center) {
                     Text("GPL-3.0 · Open source", style = aiText(12f, FontWeight.Medium), color = c.textMuted)
                 }
             }
+            Text("Inkpad by simmonthedigger", style = aiText(14f, FontWeight.Medium), color = c.text)
             Text(
-                "Free and open source (GPL-3.0). Your notes stay on this tablet, and in Google Drive only if you connect it.",
+                "Based on Openink by Parth Kinkar (GPL-3.0). Your notes stay on this tablet unless you enable sharing or sync.",
                 style = aiText(12.5f, lineHeight = 17f), color = c.textMuted, maxLines = 2,
             )
             val waiting = release != null && release.version != settings.skippedUpdate
@@ -192,7 +193,7 @@ fun AboutCard(settings: AppSettings, repo: SettingsRepository) {
         SettingsInsetRule()
         SettingsSwitchRow(
             title = "Check automatically",
-            hint = "Ask GitHub once a day when Openink opens. A dot on Settings tells you when one is out.",
+            hint = "Ask GitHub once a day when Inkpad opens. A dot on Settings tells you when one is out.",
             checked = settings.autoUpdateCheck,
             onChange = { repo.setAutoUpdateCheck(it); if (it) updates.check() },
         )
@@ -215,7 +216,7 @@ internal fun NewsCard(highlightedId: String?) {
         SettingsInsetRule()
         SettingsValueChevronRow(
             title = "Find a feature",
-            hint = "Everything Openink can do, and where it is",
+            hint = "Everything Inkpad can do, and where it is",
             highlighted = highlightedId == "about_news_features",
             onClick = { finding = true },
         )

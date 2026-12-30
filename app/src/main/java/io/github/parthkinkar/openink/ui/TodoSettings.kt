@@ -94,7 +94,7 @@ fun TodoSyncCard(
             }
             when (state.provider) {
                 TodoSyncProvider.NONE -> Text(
-                    "Tasks stay in Openink and sync between devices when Google Drive backup is on.",
+                    "Tasks stay in Inkpad and sync between devices when Google Drive backup is on.",
                     style = aiText(12.5f, lineHeight = 17f),
                     color = c.textMuted,
                     maxLines = 2,
@@ -359,7 +359,7 @@ private fun CheckingIndicator(text: String) {
     }
 }
 
-/** Confirmation shown when enabling task sync with existing Openink tasks. */
+/** Confirmation shown when enabling task sync with existing Inkpad tasks. */
 @Composable
 fun CopyTasksDialog(
     count: Int,
@@ -375,7 +375,7 @@ fun CopyTasksDialog(
             "Start syncing tasks with $service?"
         }
         DlgTitle(title)
-        DlgText("Keep your existing Openink tasks in $service, or start with an empty link and only sync new changes.")
+        DlgText("Keep your existing Inkpad tasks in $service, or start with an empty link and only sync new changes.")
         DlgActions(start = { DlgButton("Cancel", onCancel, DlgKind.Quiet) }) {
             DlgButton("Start empty", onStartEmpty, DlgKind.Secondary)
             DlgButton("Copy", onCopy, DlgKind.Primary)
@@ -395,7 +395,7 @@ fun StopSyncDialog(
 ) {
     OiDialog(onDismiss = onCancel ?: onOk) {
         DlgTitle("Stop syncing with $service?")
-        DlgText("Your tasks stay in Openink. They still sync across your devices with Google Drive when Drive backup is on.")
+        DlgText("Your tasks stay in Inkpad. They still sync across your devices with Google Drive when Drive backup is on.")
         if (onCancel != null) {
             DlgActions(start = { DlgButton("Cancel", onCancel, DlgKind.Quiet) }) {
                 DlgButton("Stop syncing", onOk, DlgKind.Danger)

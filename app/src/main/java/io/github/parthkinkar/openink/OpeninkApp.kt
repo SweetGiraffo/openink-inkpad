@@ -27,7 +27,7 @@ class OpeninkApp : Application() {
         private set
     lateinit var settings: SettingsRepository
         private set
-    /** The to-do list (Openink's own; synced through Drive with the notes). */
+    /** The to-do list (Inkpad's own; synced through Drive with the notes). */
     lateinit var tasks: io.github.parthkinkar.openink.storage.TaskStore
         private set
 
@@ -79,12 +79,16 @@ class OpeninkApp : Application() {
     lateinit var tabs: io.github.parthkinkar.openink.storage.OpenTabs
         private set
 
-    /** The last selections copied in Openink (clipboard panel); this tablet only. */
+    /** The last selections copied in Inkpad (clipboard panel); this tablet only. */
     lateinit var clipboard: io.github.parthkinkar.openink.storage.ClipboardHistory
         private set
 
     /** Audio recordings of notebooks: recording, playing, their lists. */
     lateinit var recordings: io.github.parthkinkar.openink.audio.RecordingManager
+        private set
+
+    /** Low-latency motion-gated writing sound engine. */
+    lateinit var stylusAudio: io.github.parthkinkar.openink.audio.StylusAudioEngine
         private set
 
     /** New versions from GitHub: checked only on request, or daily if switched on. */
@@ -99,6 +103,13 @@ class OpeninkApp : Application() {
         notebookStore = NotebookStore(root)
         library = LibraryRepository(root, notebookStore, appScope)
         settings = SettingsRepository(this, appScope)
+        stylusAudio = io.github.parthkinkar.openink.audio.StylusAudioEngine(this)
+        appScope.launch {
+            settings.state.collect { s ->
+                stylusAudio.enabled = s.writingSoundsOn
+                stylusAudio.volumePercent = s.writingSoundVolume
+            }
+        }
         templates = io.github.parthkinkar.openink.storage.TemplateStore(File(filesDir, "templates"), appScope)
         library.templates = templates
         tasks = io.github.parthkinkar.openink.storage.TaskStore(File(filesDir, "tasks.json"), appScope)

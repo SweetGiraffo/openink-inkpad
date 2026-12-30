@@ -23,7 +23,19 @@ import io.github.parthkinkar.openink.model.PageTemplate
 import io.github.parthkinkar.openink.storage.PageStyleJson
 import org.json.JSONObject
 
-enum class ThemeMode(val label: String) { SYSTEM("System"), LIGHT("Light"), DARK("Dark") }
+enum class LibraryLayout(val label: String, val hint: String) {
+    CLASSIC("Classic", "The original sidebar or narrow rail, with search in the page header."),
+    TOP("Top tabs", "Navigate across the top and use the full width for your library."),
+    BOTTOM("Bottom dock", "Keep navigation and New within reach at the bottom of every library page.");
+
+    companion object {
+        fun read(name: String?) = entries.firstOrNull { it.name == name } ?: CLASSIC
+    }
+}
+
+enum class HomeLayout(val label: String) { CLASSIC("Classic"), BOOKSHELF("Bookshelf"), LIST("List") }
+
+enum class ThemeMode(val label: String) { SYSTEM("System"), LIGHT("Light"), DARK("Dark"), AMOLED("AMOLED"), MONO("Mono"), EDGE("Edge"), NOTHING("Nothing UI"), ONE_UI_9("One UI 9"), IPADOS("iPadOS"), MACOS("macOS"), ZUI("ZUI") }
 
 /** How the library shows folders and notebooks. */
 enum class LibraryView { GRID, LIST }
@@ -58,6 +70,11 @@ enum class TapAction(val label: String) {
     NONE("Nothing"),
 }
 
+enum class PenBatteryAlignment(val label: String) { LEFT("Left"), CENTER("Center"), RIGHT("Right") }
+enum class PenBatteryStyle(val label: String) {
+    PEN("Pen + %"), NUMBER("% only"), GAUGE("Gauge"), BOTH("Gauge + %")
+}
+
 enum class ToolbarPosition(val label: String) { TOP("Top"), BOTTOM("Bottom"), LEFT("Left"), RIGHT("Right") }
 
 /**
@@ -82,8 +99,19 @@ enum class ToolId(val label: String) {
 }
 
 data class AppSettings(
-    val theme: ThemeMode = ThemeMode.SYSTEM,
+    val libraryLayout: LibraryLayout = LibraryLayout.CLASSIC,
+    val homeLayout: HomeLayout = HomeLayout.CLASSIC,
+    val theme: ThemeMode = ThemeMode.AMOLED,
+    val themeStyle: ThemeStyle = ThemeStyle(),
+    /** Low-latency motion-gated nib writing sounds (0% - 300%). */
+    val writingSoundsOn: Boolean = true,
+    val writingSoundVolume: Int = 140,
+    val noteDesign: NoteDesign = NoteDesign(),
+    val optionsAnchor: String? = null,
+    val folioTray: String? = null,
     val toolbarPosition: ToolbarPosition = ToolbarPosition.TOP,
+    val focMin: Boolean = false,
+    val barsPinned: Boolean = false,
     /** Every tool, in the user's order. Tools added in a later app version are appended. */
     val toolOrder: List<ToolId> = ToolId.entries,
     val hiddenTools: Set<ToolId> = emptySet(),
@@ -126,6 +154,11 @@ data class AppSettings(
     val hoverNotebooks: Boolean = false,
     /** Every opened notebook gets a tab; the strip shows from two on. */
     val notebookTabs: Boolean = true,
+    val showPenBattery: Boolean = true,
+    val penBatteryDock: String? = null,
+    val penBatteryBottom: Boolean = false,
+    val penBatteryAlignment: PenBatteryAlignment = PenBatteryAlignment.CENTER,
+    val penBatteryStyle: PenBatteryStyle = PenBatteryStyle.PEN,
     /** The handle at the edge that flies through a long notebook. */
     val fastScroll: Boolean = true,
     /** Its side; null: right, or left while the toolbar is on the right. */
@@ -202,12 +235,24 @@ class SettingsRepository(context: Context, private val scope: CoroutineScope) {
 
     private val store = context.applicationContext.settingsStore
 
+    private val keyLibraryLayout = stringPreferencesKey("library_layout")
+    private val keyHomeLayout = stringPreferencesKey("home_layout")
     private val keyTheme = stringPreferencesKey("theme")
-    private val keyToolbar = stringPreferencesKey("toolbar_position")
+    private fun stylePreference(mode: ThemeMode) = stringPreferencesKey("appearance_${mode.name}")
+    private val keyFocMin = booleanPreferencesKey("foc_min")
+    private val keyBarsPinned = booleanPreferencesKey("floating_bars_pinned")
+    private val keyNoteDesign = stringPreferencesKey("note_design")
+    private fun positionKey(layout: NoteLayout) = stringPreferencesKey(
+        if (layout == NoteLayout.CLASSIC) "toolbar_position" else "toolbar_position_${layout.name}"
+    )
+    private fun anchorKey(layout: NoteLayout) = stringPreferencesKey("tool_options_${layout.name}")
     private val keyOrder = stringPreferencesKey("tool_order")
     private val keyHidden = stringPreferencesKey("hidden_tools")
     private val keyRecent = stringPreferencesKey("recent_notebooks")
     private val keyTools = stringPreferencesKey("tool_choices")
+    private val keyFolioTray = stringPreferencesKey("folio_tray")
+    private val keyFolioTabs = stringPreferencesKey("folio_tabs")
+    private val keyTabPosition = stringPreferencesKey("tab_position")
     private val keyPenLinks = booleanPreferencesKey("pen_opens_links")
     private val keyEraserBack = booleanPreferencesKey("eraser_back_to_pen")
     private val keyEraserGrows = booleanPreferencesKey("eraser_grows")
@@ -225,6 +270,11 @@ class SettingsRepository(context: Context, private val scope: CoroutineScope) {
     private val keyHoverDot = booleanPreferencesKey("hover_dot")
     private val keyHoverTools = booleanPreferencesKey("hover_tools")
     private val keyNotebookTabs = booleanPreferencesKey("notebook_tabs")
+    private val keyBatteryDock = stringPreferencesKey("pen_battery_dock")
+    private val keyBatteryBottom = booleanPreferencesKey("pen_battery_bottom")
+    private val keyBatteryAlignment = stringPreferencesKey("pen_battery_alignment")
+    private val keyBatteryStyle = stringPreferencesKey("pen_battery_style")
+    private val keyPenBattery = booleanPreferencesKey("show_pen_battery")
     private val keyFastScroll = booleanPreferencesKey("fast_scroll")
     private val keyFastScrollLeft = booleanPreferencesKey("fast_scroll_left")
     private val keyHoverNotebooks = booleanPreferencesKey("hover_notebooks")
@@ -232,6 +282,8 @@ class SettingsRepository(context: Context, private val scope: CoroutineScope) {
     private val keyNightPictures = booleanPreferencesKey("night_invert_pictures")
     private val keyNightBlack = booleanPreferencesKey("night_black_paper")
     private val keyPureBlack = booleanPreferencesKey("pure_black")
+    private val keyWritingSoundsOn = booleanPreferencesKey("writing_sounds_on")
+    private val keyWritingSoundVol = androidx.datastore.preferences.core.intPreferencesKey("writing_sound_vol")
     private val keyHandwriting = booleanPreferencesKey("ai_handwriting")
     private val keyLanguage = stringPreferencesKey("ai_language")
     private val keyPdfText = booleanPreferencesKey("ai_pdf_text")
@@ -278,9 +330,21 @@ class SettingsRepository(context: Context, private val scope: CoroutineScope) {
     private fun Preferences.toSettings(): AppSettings {
         val saved = this[keyOrder].orEmpty().split(',').mapNotNull { name -> ToolId.entries.firstOrNull { it.name == name } }
         val order = (saved + ToolId.entries.filter { it !in saved }).distinct()
+        val mode = ThemeMode.entries.firstOrNull { it.name == this[keyTheme] } ?: ThemeMode.AMOLED
+        val design = NoteDesign.decode(this[keyNoteDesign])
         return AppSettings(
-            theme = ThemeMode.entries.firstOrNull { it.name == this[keyTheme] } ?: ThemeMode.SYSTEM,
-            toolbarPosition = ToolbarPosition.entries.firstOrNull { it.name == this[keyToolbar] } ?: ToolbarPosition.TOP,
+            libraryLayout = LibraryLayout.read(this[keyLibraryLayout]),
+            homeLayout = HomeLayout.entries.firstOrNull { it.name == this[keyHomeLayout] } ?: HomeLayout.CLASSIC,
+            theme = mode,
+            themeStyle = ThemeStyle.decode(this[stylePreference(mode)], mode),
+            writingSoundsOn = this[keyWritingSoundsOn] ?: true,
+            writingSoundVolume = (this[keyWritingSoundVol] ?: 140).coerceIn(0, 300),
+            focMin = this[keyFocMin] ?: false,
+            barsPinned = this[keyBarsPinned] ?: false,
+            noteDesign = design,
+            optionsAnchor = this[anchorKey(design.layout)],
+            folioTray = this[keyFolioTray],
+            toolbarPosition = design.layout.positions.firstOrNull { it.name == this[positionKey(design.layout)] } ?: design.layout.start,
             toolOrder = order,
             hiddenTools = this[keyHidden].orEmpty().split(',')
                 .mapNotNull { name -> ToolId.entries.firstOrNull { it.name == name } }.toSet(),
@@ -305,6 +369,11 @@ class SettingsRepository(context: Context, private val scope: CoroutineScope) {
             hoverTools = this[keyHoverTools] ?: false,
             hoverNotebooks = this[keyHoverNotebooks] ?: false,
             notebookTabs = this[keyNotebookTabs] ?: true,
+            penBatteryDock = this[keyBatteryDock],
+            penBatteryBottom = this[keyBatteryBottom] ?: false,
+            penBatteryAlignment = PenBatteryAlignment.entries.firstOrNull { it.name == this[keyBatteryAlignment] } ?: PenBatteryAlignment.CENTER,
+            penBatteryStyle = PenBatteryStyle.entries.firstOrNull { it.name == this[keyBatteryStyle] } ?: PenBatteryStyle.PEN,
+            showPenBattery = this[keyPenBattery] ?: true,
             fastScroll = this[keyFastScroll] ?: true,
             fastScrollLeft = this[keyFastScrollLeft],
             hoverDelayMs = (this[keyHoverDelay] ?: 500).coerceIn(100, 1500),
@@ -346,6 +415,24 @@ class SettingsRepository(context: Context, private val scope: CoroutineScope) {
      */
     var toolChoices: String = initialPrefs[keyTools].orEmpty()
         private set
+
+    var tabPosition: String = initialPrefs[keyTabPosition].orEmpty()
+        private set
+
+    var folioTabs = initialPrefs[keyFolioTabs].orEmpty()
+        private set
+
+    fun saveFolioTabs(json: String) {
+        folioTabs = json
+        save { it[keyFolioTabs] = json }
+    }
+
+    fun saveFolioTray(json: String) = save { it[keyFolioTray] = json }
+
+    fun saveTabPosition(json: String) {
+        tabPosition = json
+        save { it[keyTabPosition] = json }
+    }
 
     fun saveToolChoices(json: String) {
         if (json == toolChoices) return
@@ -396,9 +483,22 @@ class SettingsRepository(context: Context, private val scope: CoroutineScope) {
         .map { it.toSettings() }
         .stateIn(scope, SharingStarted.Eagerly, initial)
 
+    fun setStyle(mode: ThemeMode, style: ThemeStyle) = save { prefs ->
+        if (style == ThemeStyle.defaults(mode)) prefs.remove(stylePreference(mode))
+        else prefs[stylePreference(mode)] = style.encode()
+    }
+
+    fun setLibraryLayout(layout: LibraryLayout) = save { it[keyLibraryLayout] = layout.name }
+    fun setHomeLayout(layout: HomeLayout) = save { it[keyHomeLayout] = layout.name }
     fun setTheme(mode: ThemeMode) = save { it[keyTheme] = mode.name }
 
-    fun setToolbarPosition(position: ToolbarPosition) = save { it[keyToolbar] = position.name }
+    fun setFocMin(enabled: Boolean) = save { it[keyFocMin] = enabled }
+    fun setBarsPinned(pinned: Boolean) = save { it[keyBarsPinned] = pinned }
+    fun setNoteDesign(design: NoteDesign) = save { it[keyNoteDesign] = design.encode() }
+    fun setOptionsAnchor(layout: NoteLayout, anchor: String) = save { it[anchorKey(layout)] = anchor }
+    fun setToolbarPosition(position: ToolbarPosition) = save {
+        it[positionKey(NoteDesign.decode(it[keyNoteDesign]).layout)] = position.name
+    }
 
     fun setPenOpensLinks(on: Boolean) = save { it[keyPenLinks] = on }
     fun setEraserBackToPen(on: Boolean) = save { it[keyEraserBack] = on }
@@ -430,6 +530,19 @@ class SettingsRepository(context: Context, private val scope: CoroutineScope) {
     fun setHoverDot(on: Boolean) = save { it[keyHoverDot] = on }
     fun setHoverTools(on: Boolean) = save { it[keyHoverTools] = on }
     fun setNotebookTabs(on: Boolean) = save { it[keyNotebookTabs] = on }
+    fun setPenBatteryDock(json: String?) = save {
+        if (json == null) it.remove(keyBatteryDock) else it[keyBatteryDock] = json
+    }
+    fun setPenBatteryBottom(bottom: Boolean) = save {
+        it.remove(keyBatteryDock)
+        it[keyBatteryBottom] = bottom
+    }
+    fun setPenBatteryAlignment(alignment: PenBatteryAlignment) = save {
+        it.remove(keyBatteryDock)
+        it[keyBatteryAlignment] = alignment.name
+    }
+    fun setPenBatteryStyle(style: PenBatteryStyle) = save { it[keyBatteryStyle] = style.name }
+    fun setShowPenBattery(on: Boolean) = save { it[keyPenBattery] = on }
     fun setFastScroll(on: Boolean) = save { it[keyFastScroll] = on }
     fun setFastScrollLeft(left: Boolean) = save { it[keyFastScrollLeft] = left }
     fun setHoverNotebooks(on: Boolean) = save { it[keyHoverNotebooks] = on }
@@ -438,6 +551,8 @@ class SettingsRepository(context: Context, private val scope: CoroutineScope) {
     fun setNightInvertPictures(on: Boolean) = save { it[keyNightPictures] = on }
 
     fun setPureBlack(on: Boolean) = save { it[keyPureBlack] = on }
+    fun setWritingSoundsOn(on: Boolean) = save { it[keyWritingSoundsOn] = on }
+    fun setWritingSoundVolume(pct: Int) = save { it[keyWritingSoundVol] = pct.coerceIn(0, 300) }
     fun setNightBlackPaper(on: Boolean) = save { it[keyNightBlack] = on }
 
     fun setHandwritingOn(on: Boolean) = save { it[keyHandwriting] = on }
@@ -513,7 +628,15 @@ class SettingsRepository(context: Context, private val scope: CoroutineScope) {
     fun resetToolbar() = save {
         it.remove(keyOrder)
         it.remove(keyHidden)
-        it.remove(keyToolbar)
+        it.remove(keyNoteDesign)
+        it.remove(keyFolioTray)
+        it.remove(keyBatteryDock)
+        NoteLayout.entries.forEach { layout ->
+            it.remove(positionKey(layout))
+            it.remove(anchorKey(layout))
+        }
+        it.remove(keyFocMin)
+        it.remove(keyBarsPinned)
     }
 
     private fun save(change: (androidx.datastore.preferences.core.MutablePreferences) -> Unit) {

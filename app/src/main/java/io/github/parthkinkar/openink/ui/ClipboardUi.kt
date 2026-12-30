@@ -53,9 +53,9 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import kotlin.math.roundToInt
 
-/** What a long press would paste: the newest of Openink's own clipboard and Android's. */
+/** What a long press would paste: the newest of Inkpad's own clipboard and Android's. */
 sealed class PasteSource(val label: String) {
-    /** Openink ink/objects: the current copy, or the newest clipboard-panel entry after a restart. */
+    /** Inkpad ink/objects: the current copy, or the newest clipboard-panel entry after a restart. */
     class Ink(val entry: ClipEntry?) : PasteSource("Paste")
     /** A picture on Android's clipboard (copied in a browser, the gallery, a screenshot…). */
     object Picture : PasteSource("Paste picture")

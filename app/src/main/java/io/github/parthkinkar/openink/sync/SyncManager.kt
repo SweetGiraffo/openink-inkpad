@@ -127,7 +127,7 @@ class SyncManager(private val app: OpeninkApp, private val scope: CoroutineScope
         requestSync(0)
     }
 
-    /** Stops syncing. Notes stay on this device and in Drive; Openink's access to Drive is withdrawn. */
+    /** Stops syncing. Notes stay on this device and in Drive; Inkpad's access to Drive is withdrawn. */
     suspend fun disconnect() {
         val st = current
         // Deletes Drive hasn't heard of yet must survive, or connecting again would bring those notes back.

@@ -598,6 +598,7 @@ private fun placeTextBox(surface: InkSurfaceView, selection: RectF?, text: Strin
 
 // ---- Pieces (FigCraft page "AI") ----------------------------------------------------------------
 
+@Composable
 private fun Inter(size: Float, weight: FontWeight = FontWeight.Normal, lineHeight: Float? = null) =
     OiType.Body.copy(fontSize = size.sp, fontWeight = weight, lineHeight = lineHeight?.sp ?: androidx.compose.ui.unit.TextUnit.Unspecified)
 
@@ -864,15 +865,15 @@ private fun FooterButton(label: String, primary: Boolean, onClick: () -> Unit, e
     val filled = primary && enabled
     Row(
         Modifier.height(40.dp).clip(shape)
-            .background(if (filled) c.primary else c.field)
+            .background(if (filled) c.button else c.field)
             .then(if (!primary) Modifier.border(1.dp, c.outline, shape) else Modifier)
             .clickable(enabled = enabled, onClick = onClick)
             .padding(start = if (filled && sym != null) 16.dp else 18.dp, end = 18.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        if (filled && sym != null) SymIcon(sym, size = 16.dp, tint = c.onPrimary, filled = true)
-        Text(label, style = Inter(13.5f, FontWeight.SemiBold), color = if (filled) c.onPrimary else if (primary) c.textFaint else c.text, maxLines = 1)
+        if (filled && sym != null) SymIcon(sym, size = 16.dp, tint = c.onButton, filled = true)
+        Text(label, style = Inter(13.5f, FontWeight.SemiBold), color = if (filled) c.onButton else if (primary) c.textFaint else c.text, maxLines = 1)
     }
 }
 
@@ -890,7 +891,7 @@ private fun CloudConsentDialog(provider: CloudProvider, withPicture: Boolean, on
         Text(
             "The text of what you summarise or explain" + (if (withPicture) ", and a picture of the page," else "") +
                 " will be sent to ${provider.company} (${provider.title}) with your API key, and billed to your account there. " +
-                "${provider.company}'s terms and privacy policy apply. Openink itself receives nothing.",
+                "${provider.company}'s terms and privacy policy apply. Inkpad itself receives nothing.",
             style = Inter(14f, lineHeight = 20f), color = c.textMuted,
         )
         InsetCard(Modifier.fillMaxWidth(), radius = 14.dp, padding = PaddingValues(12.dp), gap = 6.dp) {
@@ -917,10 +918,10 @@ private fun CloudConsentDialog(provider: CloudProvider, withPicture: Boolean, on
 private fun DialogPill(label: String, primary: Boolean, onClick: () -> Unit) {
     val c = Oi.colors
     Box(
-        Modifier.height(42.dp).clip(RoundedCornerShape(21.dp)).background(if (primary) c.primary else c.field)
+        Modifier.height(42.dp).clip(RoundedCornerShape(21.dp)).background(if (primary) c.button else c.field)
             .clickable(onClick = onClick).padding(horizontal = if (primary) 20.dp else 18.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(label, style = Inter(14f, FontWeight.SemiBold), color = if (primary) c.onPrimary else c.text)
+        Text(label, style = Inter(14f, FontWeight.SemiBold), color = if (primary) c.onButton else c.text)
     }
 }

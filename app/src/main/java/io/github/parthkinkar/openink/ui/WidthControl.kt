@@ -110,6 +110,15 @@ private fun WidthSlider(kind: WidthKind, width: Float, onWidth: (Float) -> Unit)
     fun down() = ((ceil(width / kind.step - 0.01f) - 1) * kind.step).coerceIn(kind.min, kind.max)
     fun up() = ((floor(width / kind.step + 0.01f) + 1) * kind.step).coerceIn(kind.min, kind.max)
 
+    if (zui) {
+        Row(Modifier.padding(8.dp).frostedPill(24.dp).padding(8.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            SmallRoundButton(Sym.Remove, "Thinner", width > kind.min, size = 48.dp) { onWidth(down()) }
+            ZuiWidthDial(position, "${formatWidth(width)} pt") { onWidth(snap(kind.min + range * it * it)) }
+            SmallRoundButton(Sym.Add, "Thicker", width < kind.max, size = 48.dp) { onWidth(up()) }
+        }
+        return
+    }
     val shape = RoundedCornerShape(22.dp)
     Row(
         Modifier.padding(16.dp).height(44.dp)

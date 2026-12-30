@@ -37,7 +37,7 @@ import io.github.parthkinkar.openink.ui.LibraryScreen
 import io.github.parthkinkar.openink.ui.SettingsPanel
 import io.github.parthkinkar.openink.ui.LibrarySettingsScreen
 import io.github.parthkinkar.openink.ui.SettingsPage
-import io.github.parthkinkar.openink.ui.OpeninkTheme
+import io.github.parthkinkar.openink.ui.InkpadTheme
 import io.github.parthkinkar.openink.ui.isDarkUi
 
 class MainActivity : ComponentActivity() {
@@ -159,9 +159,10 @@ class MainActivity : ComponentActivity() {
             val focusCounts = io.github.parthkinkar.openink.ui.focusCounts()
             androidx.compose.runtime.CompositionLocalProvider(
                 io.github.parthkinkar.openink.ui.LocalPalettes provides palettes,
+                io.github.parthkinkar.openink.ui.LocalNoteDesign provides settings.noteDesign,
                 io.github.parthkinkar.openink.ui.LocalFocusCounts provides focusCounts,
             ) {
-            OpeninkTheme(dark = isDarkUi(settings.theme), black = settings.pureBlack) {
+            InkpadTheme(dark = isDarkUi(settings.theme), black = settings.pureBlack, mode = settings.theme, style = settings.themeStyle) {
                 // The settings panel floats over whichever screen is open.
                 var showSettings by rememberSaveable { mutableStateOf(false) }
                 // The library's settings are a full-screen page with sub-pages (AI models).
@@ -262,11 +263,11 @@ class MainActivity : ComponentActivity() {
                         }
                     } else {
                         val library by app.library.state.collectAsState()
-                        val shownTabs = if (settings.notebookTabs) tabs.opened(notebookId).ids.mapNotNull { library.notebook(it) } else emptyList()
+                        val shownTabs = if (settings.notebookTabs && !settings.focMin) tabs.opened(notebookId).ids.mapNotNull { library.notebook(it) } else emptyList()
                         val splits by app.splitStates.changes.collectAsState()
                         val beside = remember(shownTabs, splits, library) { io.github.parthkinkar.openink.ui.besideNames(shownTabs, library, app.splitStates) }
                         io.github.parthkinkar.openink.ui.EditorWithTabs(
-                            shownTabs, notebookId, beside,
+                            shownTabs, notebookId, beside, barsPinned = settings.barsPinned,
                             onPick = { openNotebookId = it },
                             onClose = { id ->
                                 if (id == openNotebookId) openNotebookId = tabs.opened(id).let { t -> t.closed(t.ids.filter { library.notebook(it) == null }) }.after(id)

@@ -4,7 +4,7 @@
 
     <!-- Only used by the optional Google Drive sync; the app itself works offline. -->
     <uses-permission android:name="android.permission.INTERNET" />
-    <!-- Only for "Update" in Settings: lets the user allow Openink to open Android's installer for
+    <!-- Only for "Update" in Settings: lets the user allow Inkpad to open Android's installer for
          a new version of itself. A Google Play build would have to leave this out. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <!-- AI model downloads keep going in the background, with a progress notification. -->
@@ -26,7 +26,7 @@
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:supportsRtl="true"
-        android:theme="@style/Theme.Openink">
+        android:theme="@style/Theme.Inkpad">
 
         <!-- configChanges: rotating the tablet keeps the canvas instead of rebuilding it. -->
         <activity
@@ -39,20 +39,20 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- "Share → Openink" for PDFs, e.g. PowerPoint's "Send a copy → PDF". -->
-            <intent-filter android:label="Import into Openink">
+            <!-- "Share → Inkpad" for PDFs, e.g. PowerPoint's "Send a copy → PDF". -->
+            <intent-filter android:label="Import into Inkpad">
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="application/pdf" />
             </intent-filter>
-            <!-- "Share → Openink" with several PDFs selected (e.g. in the Files app). -->
-            <intent-filter android:label="Import into Openink">
+            <!-- "Share → Inkpad" with several PDFs selected (e.g. in the Files app). -->
+            <intent-filter android:label="Import into Inkpad">
                 <action android:name="android.intent.action.SEND_MULTIPLE" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="application/pdf" />
             </intent-filter>
-            <!-- "Open with → Openink" for PDFs, e.g. from the Files app. -->
-            <intent-filter android:label="Import into Openink">
+            <!-- "Open with → Inkpad" for PDFs, e.g. from the Files app. -->
+            <intent-filter android:label="Import into Inkpad">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:scheme="content" android:mimeType="application/pdf" />

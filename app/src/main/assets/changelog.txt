@@ -6,12 +6,12 @@
 - Shorter lasso bar: similar buttons now share a menu, and Copy takes one tap
 - Honor pencils: a double press switches to the eraser and back
 - Fixed: the dot under a hovering pen no longer shows beside the page, where the pen scrolls
-- Openink 2.23.0 and older don't know tape and can lose it when they save a note, so update all your devices if you sync
+- Inkpad 2.23.0 and older don't know tape and can lose it when they save a note, so update all your devices if you sync
 
 # 2.23.0
 - Sticky notes linked to a passage: select text, or circle part of a page with the lasso, and tap Add linked note. The note shows the page and the first words; tap those to jump to the passage, or tap the passage to go to its note. Works in exported PDFs too. Thanks to ankitchanki on GitHub for the idea!
 - Already have a note? Select it with the lasso and tap Link to a passage
-- Find a feature: search what Openink can do in your own words, like "black paper" or "delete page", and it takes you there. In the library's search, in a notebook's menu (the three dots) and in Settings
+- Find a feature: search what Inkpad can do in your own words, like "black paper" or "delete page", and it takes you there. In the library's search, in a notebook's menu (the three dots) and in Settings
 - Miss something, or something doesn't work? Settings -> About -> Suggest a feature or Report a bug. There's a short form that needs no account, or GitHub
 
 # 2.22.0
@@ -44,7 +44,7 @@
 - Try before you write: the settings of the pens, highlighter and laser pointer now have a sheet to try them on while you change them. Nothing on it is saved
 - Favourite pens: save up to six pens with their colour and width, and switch with one tap
 - Lasso your writing and tap the pen icon to change its pen
-- Openink 2.18.0 and older show the new pens as the ballpoint, so update all your devices if you sync
+- Inkpad 2.18.0 and older show the new pens as the ballpoint, so update all your devices if you sync
 
 # 2.18.0
 - Template library: 18 page templates with real previews, among them Cornell, two columns, vocabulary, meeting, to-do, daily, weekly and monthly planners, music, isometric and Smith chart. In a notebook tap ... at the top right, then Page template; or choose one in New notebook
@@ -56,22 +56,22 @@
 - Icons sit exactly in the middle of their buttons
 
 # 2.17.2
-- Notes folder on Android 16: Openink saves all notebooks there once more, because after the fault fixed in 2.17.1 the folder could still hold older versions of some. This happens by itself, in the background
+- Notes folder on Android 16: Inkpad saves all notebooks there once more, because after the fault fixed in 2.17.1 the folder could still hold older versions of some. This happens by itself, in the background
 - Settings -> Storage & privacy -> Notes folder: if there are old copies of your notes from that fault, "Remove old copies" deletes them for you. It only offers copies that this tablet made
 
 # 2.17.1
 - Fixed: on some tablets with Android 16, the notes folder filled up with copies named "Openink data (don't edit) (1)", "(2)" and so on, and then saving stopped. Android sometimes claims that a folder is empty when it isn't. Openink no longer falls for that, and goes on in the folder it already uses. Your notes in the app were never affected
 - If you have such copies: update to 2.17.2, which can remove them for you
-- When Android refuses every folder ("Can't use this folder"), Openink now says why and what to do
+- When Android refuses every folder ("Can't use this folder"), Inkpad now says why and what to do
 
 # 2.17.0
 - Highlights & notes: every highlight, sticky note and bookmark of a notebook in one list. Tap ... at the top right. Highlights show the text under them, or a small picture where there is no text
-- Tap an entry to jump to its place. Filter by kind or colour, search, and sort by page or newest first (Openink remembers dates from this version on)
+- Tap an entry to jump to its place. Filter by kind or colour, search, and sort by page or newest first (Inkpad remembers dates from this version on)
 - Change a colour, delete, or name a bookmark right in the list
 - Copy or share the list as text, with page numbers
 
 # 2.16.2
-- Fixed: on some devices with Android 14 or newer, finished strokes "bled" downwards, with spikes hanging from the ink. Openink now checks at the start whether your device draws ink right, and uses another way where it doesn't. Your notes were never damaged
+- Fixed: on some devices with Android 14 or newer, finished strokes "bled" downwards, with spikes hanging from the ink. Inkpad now checks at the start whether your device draws ink right, and uses another way where it doesn't. Your notes were never damaged
 - Writing keeps up better on slower tablets with Android 14 or newer: the ink no longer waits in a queue behind drawings that aren't needed
 
 # 2.16.1
@@ -80,7 +80,7 @@
 
 # 2.16.0
 - PDF and notes side by side: tap ... at the top right, then Side by side. Every PDF page gets its own notes page, which follows as you scroll. Or put any other notebook or canvas beside it
-- Drag the bar between the two to resize, swap the sides, and use one toolbar for both. Openink remembers how you left it
+- Drag the bar between the two to resize, swap the sides, and use one toolbar for both. Inkpad remembers how you left it
 - Send to notes: select PDF text, or circle a part with the lasso, and it lands in your notes with a small link back to its place
 - Hide my notes: one tap shows the plain PDF, another brings your notes back. In the ... menu, and in the small bar at the bottom right while two notebooks are open
 - A calmer top bar: Tasks, Related notes, Side by side, Export and the page's template, Clear and Delete are now in the ... menu at the top right, so all your tools fit in one row in landscape
@@ -88,7 +88,7 @@
 - Openink has a Ko-fi page now, if you want to support it: Settings > About
 
 # 2.15.0
-- Notes folder: pick a folder in Settings > Storage & privacy, and Openink also saves every notebook there by itself. For Syncthing, a NAS or an SD card, without any account
+- Notes folder: pick a folder in Settings > Storage & privacy, and Inkpad also saves every notebook there by itself. For Syncthing, a NAS or an SD card, without any account
 - PDF copies in the same folders as in your library, if you want them
 - New tablet? Pick the same folder ("Use a notes folder" on the empty library) and everything comes back
 - Notebooks you delete stay in the folder for 30 days: Settings > Storage & privacy > Deleted notebooks brings them back
@@ -97,7 +97,7 @@
 - Links inside imported PDFs: tap an entry in a table of contents to jump there, and tap "Back to p. ..." at the bottom left to return
 - The pen opens PDF links too, with a quick tap. Writing, underlining and highlighting over a link work as before. Can be switched off in Settings > Notebooks
 - Hold the pen above a link to see where it leads
-- PDF links work on every Android version Openink runs on, no longer only Android 15
+- PDF links work on every Android version Inkpad runs on, no longer only Android 15
 
 # 2.13.0
 - Fold sticky notes: tap the small bar in a note's corner and it becomes a little marker; tap the marker to open it again. Hold the pen above a marker to peek at the note. Page options and Canvas options fold or open all notes at once. Exports show folded notes open
@@ -127,7 +127,7 @@
 - Pressure can be switched off, so the pen always draws at the width you picked (pen settings, or Settings > Notebooks)
 - "Stylus only" switches itself on the first time you use a pen, so a resting hand doesn't draw. The hand button at the top left changes it back
 - Export just the page you're on, or pages like 1-3, 5
-- The eraser removes link badges, and "Not a link" stops Openink from treating a piece of text as a link
+- The eraser removes link badges, and "Not a link" stops Inkpad from treating a piece of text as a link
 - What's new and a feedback link in Settings > About
 
 # 2.8.0

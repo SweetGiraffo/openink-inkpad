@@ -1,8 +1,8 @@
-# Openink privacy policy
+# Inkpad privacy policy
 
 Last updated: 28 December 2026
 
-Openink is a note-taking app for Android tablets. Its developer runs no server and receives no
+Inkpad is a note-taking app for Android tablets. Its developer runs no server and receives no
 data from the app. It has no ads, and no analytics, tracking or crash reporting of its own.
 
 ## Your notes
@@ -19,7 +19,7 @@ device. They leave it only in these cases:
   Google account. This is controlled in your device's settings.
 
 The clipboard panel keeps copies of the last 20 selections you copied in the app (with their
-pictures) in the same private storage, on this device only; they are never synced. Openink reads
+pictures) in the same private storage, on this device only; they are never synced. Inkpad reads
 Android's clipboard only when you tap Paste after pressing and holding the page.
 
 Your settings, including colour palettes you edit, stay on this device too; they are not part of
@@ -28,28 +28,28 @@ Google Drive sync.
 Audio recordings are made only when you tap Record in a notebook, and Android shows its microphone
 sign while one runs, also when you leave the app or the screen is off. The sound is stored with the
 notebook on your device. It leaves the device only if you share it, or if you connect Google Drive
-and also switch on **Sync recordings** (off by default). If you choose a notes folder, the sound is copied there too. Openink doesn't turn the sound into text or
+and also switch on **Sync recordings** (off by default). If you choose a notes folder, the sound is copied there too. Inkpad doesn't turn the sound into text or
 analyse it. Ask the people you record; the law may require it.
 
 ## Notes folder (optional, off by default)
 
-If you choose a folder in Settings → Storage & privacy or on the empty library, Openink keeps a copy
+If you choose a folder in Settings → Storage & privacy or on the empty library, Inkpad keeps a copy
 of your notebooks there: the notes, imported files, recordings, folders, tags, to-do list, the key
 terms you hid in the graph, and PDF copies if you want them. It also writes the tablet's model name
 and a random number there, to notice when another tablet uses the same folder.
 
-- Openink can open only the folder you chose, and sends nothing over the internet for this.
+- Inkpad can open only the folder you chose, and sends nothing over the internet for this.
 - The copy isn't encrypted. Other apps that may read your files can read it, and if another app syncs
   that folder (such as Syncthing or a cloud app), that app's own rules apply.
 - Deleted notebooks stay in the folder's "Deleted" folder for 30 days and are then removed.
 - "Stop using this folder" ends the saving and gives up access. The files stay there, also when you
-  uninstall Openink; delete them yourself if you don't want them any more.
+  uninstall Inkpad; delete them yourself if you don't want them any more.
 
 ## Google Drive sync (optional, off by default)
 
-Nothing is sent to Google by Openink unless you connect Drive in Settings.
+Nothing is sent to Google by Inkpad unless you connect Drive in Settings.
 
-- Openink asks only for the `drive.file` permission: it can see and change only the files it
+- Inkpad asks only for the `drive.file` permission: it can see and change only the files it
   created itself, not the rest of your Drive.
 - It stores your notebooks, your to-do list, your own page templates, the key terms you hid in the graph, the notebooks' imported files and a PDF copy of each in an "Openink" folder in
   **your own** Drive, and reads them back to sync your devices.
@@ -61,18 +61,18 @@ Nothing is sent to Google by Openink unless you connect Drive in Settings.
 
 Settings → Google Drive → Disconnect withdraws access and forgets the account. Your notes stay on
 the device and in your Drive; delete the "Openink" folder there to remove the Drive copies.
-So that deleted notes don't come back if you connect the same account again, Openink keeps a list of
+So that deleted notes don't come back if you connect the same account again, Inkpad keeps a list of
 the internal numbers of notes, folders and tags deleted on the device, with a scrambled code that
 recognises the account but doesn't contain its address. On connecting again, the Drive copies of those
 notes move to Drive's bin and the list is erased.
 
-Openink's use of information received from Google APIs follows the
+Inkpad's use of information received from Google APIs follows the
 [Google API Services User Data Policy](https://developers.google.com/terms/api-services-user-data-policy),
 including its Limited Use requirements.
 
 ## Handwriting recognition (optional, off by default)
 
-If you switch on **Handwriting recognition and search** in Settings, Openink uses Google's ML Kit
+If you switch on **Handwriting recognition and search** in Settings, Inkpad uses Google's ML Kit
 to read your handwriting and the text on imported PDF pages. This happens on your device: your
 writing, pages and the recognised text are not sent to Google or to the developer. The search index
 stays on the device and is not part of Drive sync. The key terms in the Graph page and the Related
@@ -92,7 +92,7 @@ Typed text boxes can be searched without switching this on, and nothing is sent 
 
 Settings → AI lets you download language models for summaries and explanations, or import
 your own model file. Nothing is downloaded until you tap **Download**. If you tap **Find more models
-on Hugging Face** (or refresh that list), Openink asks Hugging Face for its current list of free
+on Hugging Face** (or refresh that list), Inkpad asks Hugging Face for its current list of free
 on-device models; the list is kept on your device until you refresh it. Models and the list come from
 Hugging Face (huggingface.co) without an account; Hugging Face sees what any web request shows, such
 as your IP address, under [Hugging Face's privacy policy](https://huggingface.co/privacy). No notes or
@@ -101,7 +101,7 @@ out of Android's backup. A download shows a notification while it runs.
 
 ## AI summaries and explanations (on the device by default)
 
-When you tap **Summarize** or **Explain**, Openink gives the text of the chosen notes (typed text,
+When you tap **Summarize** or **Explain**, Inkpad gives the text of the chosen notes (typed text,
 recognised handwriting and PDF text; for Explain, the selected text and the rest of its page) to the
 AI model on your device, and for a single page also a picture of that page if the model can read
 pictures. The answer is written there, offline: neither your notes nor the answer
@@ -114,11 +114,11 @@ sync is on.
 In Settings → AI models you can add your own API key for **Claude** (Anthropic) or **Gemini**
 (Google). Keys are stored encrypted on your device with the Android Keystore; they are never synced
 to Google Drive, are left out of Android's backup, and are sent only to the company that issued
-them. When you save a key, Openink checks it by asking that company for the list of models the key
+them. When you save a key, Inkpad checks it by asking that company for the list of models the key
 can use.
 
 Your notes are sent only when you choose **Claude** or **Gemini** under "Use" in the AI panel and
-tap Summarize or Explain (Openink asks you once per service first). Then the text of what you
+tap Summarize or Explain (Inkpad asks you once per service first). Then the text of what you
 summarise or explain, and, only if you switch on "Send a picture of the page too", a picture of that
 page, go straight from your device to that company with your key. They are handled under that
 company's terms and privacy policy ([Anthropic](https://www.anthropic.com/legal/privacy),
@@ -133,19 +133,19 @@ Nothing is sent to Todoist unless you paste your own Todoist API token in Settin
   Android Keystore). It is never synced to Google Drive and is left out of Android's backup.
 - Your to-do list is then synced with the Todoist project you choose: task titles, notes, due dates
   and times, repeats, done state, subtasks and the names of your lists (as sections). Tasks linked to
-  a notebook get a line naming the notebook and page. Openink reads that project's tasks, your
+  a notebook get a line naming the notebook and page. Inkpad reads that project's tasks, your
   projects' names and your Todoist account name to show them in Settings.
 - When you connect, you choose whether your existing tasks are copied to Todoist.
 - Data goes directly between your device and Todoist (api.todoist.com) under
   [Todoist's privacy policy](https://www.todoist.com/privacy). The developer receives nothing.
 
 Settings → To-do → Disconnect deletes the token from the device and stops syncing. Your tasks stay in
-Openink and in Todoist.
+Inkpad and in Todoist.
 
 ## Update checks (on request)
 
 When you tap **Check for updates** in Settings, or after you switch on **Check automatically** (off
-by default; at most once a day), Openink asks GitHub for the latest release. If you tap
+by default; at most once a day), Inkpad asks GitHub for the latest release. If you tap
 **Update**, it downloads the new version from GitHub. No notes or account details are sent;
 GitHub sees what any web request shows, such as your IP address, under
 [GitHub's privacy statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement).
@@ -153,35 +153,35 @@ GitHub sees what any web request shows, such as your IP address, under
 Settings → About → **Report a bug** and **Suggest a feature**, and **Request a feature** under Find a
 feature, open a page in your browser, only when you tap them: a short form at Tally (tally.so) or a new
 issue on GitHub, whichever you choose. The link fills in a few details, so Tally or GitHub receives
-them when the page opens: for a bug, the Openink version, your tablet's model and its Android version;
-for a feature, the Openink version and the words you searched for, if any. Openink shows them to you
+them when the page opens: for a bug, the Inkpad version, your tablet's model and its Android version;
+for a feature, the Inkpad version and the words you searched for, if any. Inkpad shows them to you
 first, and you can change them on the page. What you write there is sent only when you submit it. The
 developer reads answers to the form, handled under
 [Tally's privacy policy](https://tally.so/help/privacy-policy); an issue on GitHub is public.
 Searching for a feature stays on your tablet.
 
-Settings → About → Support Openink on Ko-fi, and the pop-up shown once after an update, open the developer's page on
-ko-fi.com in your browser, only when you tap them. Openink sends nothing itself; what you do there is under Ko-fi's own privacy policy.
+Settings → About → Support Openink on Ko-fi, and the pop-up shown once after an update, open the original developer's page on
+ko-fi.com in your browser, only when you tap them. Inkpad sends nothing itself; what you do there is under Ko-fi's own privacy policy.
 
 ## Focus sound downloads (on request)
 
 When you tap a nature sound (rain, café…) or **Download all** in the focus timer's Sound library,
-Openink downloads that sound (1–2 MB each) from the project's GitHub releases. No notes or account
+Inkpad downloads that sound (1–2 MB each) from the project's GitHub releases. No notes or account
 details are sent; GitHub sees what any web request shows, such as your IP address, under
 [GitHub's privacy statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement).
-Audio files you add as your own sounds are copied into Openink's storage on the device; they are
+Audio files you add as your own sounds are copied into Inkpad's storage on the device; they are
 never uploaded or synced.
 
 ## Permissions
 
 Internet and network state (Drive sync, Todoist sync, update checks, model and focus sound downloads, and cloud AI with your own key), permission to install apps (only to
-open Android's installer for an Openink update; you allow it yourself and confirm each install), and the background-work permissions Android's
+open Android's installer for an upstream Openink update; you allow it yourself and confirm each install), and the background-work permissions Android's
 WorkManager needs to run those syncs, the notes folder and model downloads (wake lock, start after reboot, foreground service), showing notifications (the progress of a model download, and reminders for tasks with a due date; Android asks you first, when you set the first due date; and the focus timer's countdown and end alert, asked when you first start the timer; and a running recording), the microphone (only for audio recordings; Android asks you the first time you tap Record; while one runs, a microphone foreground service with a notification keeps it going), and exact alarms (so a task reminder or the end of a focus timer phase comes on time; set again after a restart; for the timer, Android may ask you to allow "Alarms & reminders"). Focus sounds are generated on the device or played from files on it; while a timer with a sound runs, a media-playback foreground service (no permission prompt) keeps the sound going with the screen off. Focus timer settings, the sound mix, downloaded sounds, your own sound files and session counts stay on the device and are not synced. Pictures,
-PDFs, your own sound files and the notes folder are chosen through Android's pickers, so Openink asks for no storage permission.
+PDFs, your own sound files and the notes folder are chosen through Android's pickers, so Inkpad asks for no storage permission.
 
 ## Removing your data
 
-Uninstalling Openink deletes everything it stored on the device.
+Uninstalling Inkpad deletes everything it stored on the device.
 
 ## Contact
 

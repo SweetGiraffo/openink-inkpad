@@ -70,7 +70,7 @@ fun LinkDialog(uri: String, onDismiss: () -> Unit, onOpened: () -> Unit = {}) {
                 "Not a link",
                 {
                     (context.applicationContext as io.github.parthkinkar.openink.OpeninkApp).settings.ignoreLink(io.github.parthkinkar.openink.ai.Links.key(uri))
-                    Toast.makeText(context, "Openink won't treat this as a link. Undo in Settings > Notebooks", Toast.LENGTH_LONG).show()
+                    Toast.makeText(context, "Inkpad won't treat this as a link. Undo in Settings > Notebooks", Toast.LENGTH_LONG).show()
                     onDismiss()
                 },
                 DlgKind.Quiet, padding = PaddingValues(horizontal = 14.dp),

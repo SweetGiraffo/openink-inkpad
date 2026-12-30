@@ -57,7 +57,7 @@ internal fun DlgButton(
     val c = Oi.colors
     val (bg, fg) = when {
         !enabled -> (if (kind == DlgKind.Quiet) Color.Transparent else c.field) to c.textFaint
-        kind == DlgKind.Primary -> c.primary to c.onPrimary
+        kind == DlgKind.Primary -> c.button to c.onButton
         kind == DlgKind.Secondary -> c.field to c.text
         kind == DlgKind.Danger -> OiAccent.DeleteRed to Color.White
         else -> Color.Transparent to c.textMuted
@@ -197,7 +197,7 @@ internal fun DlgRadioCard(title: String, hint: String, selected: Boolean, enable
         Box(Modifier.size(22.dp), contentAlignment = Alignment.Center) {
             if (selected) {
                 Box(Modifier.size(22.dp).border(2.dp, c.primary, CircleShape), contentAlignment = Alignment.Center) {
-                    Box(Modifier.size(8.dp).clip(CircleShape).background(c.primary))
+                    Box(Modifier.size(8.dp).clip(CircleShape).background(c.button))
                 }
             } else {
                 Box(Modifier.size(18.dp).border(1.5.dp, c.textMuted, CircleShape))

@@ -33,7 +33,7 @@ import java.io.File
 import java.io.OutputStream
 
 /** Folder in the tablet's Gallery for "Gallery". */
-private val GALLERY_FOLDER = "${Environment.DIRECTORY_PICTURES}/Openink"
+private val GALLERY_FOLDER = "${Environment.DIRECTORY_PICTURES}/Inkpad"
 
 /**
  * Where PNG pictures can go: the clipboard (a single picture), the Gallery, a file or folder the
@@ -118,7 +118,7 @@ fun PngActions(
                 Destination(Sym.ContentCopy, "Copy", enabled) {
                     toCache { uris ->
                         context.getSystemService(ClipboardManager::class.java)
-                            .setPrimaryClip(ClipData.newUri(context.contentResolver, "Openink picture", uris.first()))
+                            .setPrimaryClip(ClipData.newUri(context.contentResolver, "Inkpad picture", uris.first()))
                         toast("Picture copied")
                     }
                 }
